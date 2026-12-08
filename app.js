@@ -1,5 +1,5 @@
 {
-const VER='1.1.0';
+const VER='1.1.1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -147,7 +147,7 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Encogimientos con barra',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:90,g:'Trapecio',nota:'Con straps'},
   {n:'Curl con barra',t:'acc',s:3,lo:8,hi:12,rpe:9,rest:90,g:'Bíceps',ss:'a'},
   {n:'Press francés',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:90,g:'Tríceps',ss:'a',nota:'Baja la barra detrás de la cabeza (no a la frente) para estirar más la cabeza larga'},
-  {n:'Dominadas (opcional)',t:'acc',s:2,lo:6,hi:12,rpe:8,rest:120,g:'Espalda',nota:'Agarre prono, peso corporal · solo si te da el tiempo'}]},
+  {n:'Dominadas (opcional, en casa)',t:'acc',s:2,lo:6,hi:12,rpe:8,rest:120,g:'Espalda',nota:'En casa, si te da el tiempo · agarre prono, peso corporal'}]},
  {id:'B',n:'Pierna A',min:75,ej:[
   {n:'Sentadilla',t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:210,g:'Cuádriceps',nota:'Barra media'},
   {n:'Prensa',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Cuádriceps'},
