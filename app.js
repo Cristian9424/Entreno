@@ -1,5 +1,5 @@
 {
-const VER='1.1.1';
+const VER='1.2.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -183,7 +183,7 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Elevación de piernas',t:'acc',s:4,lo:12,hi:15,rpe:8,rest:60,g:'Core'}]}
 ]};
 const MAIN=['Sentadilla','Press de banca','Peso muerto','Press militar'];
-let TPL=null,ED=null,restEnd=0,restIv=null,clockIv=null,discArm=false,swapI=-1,buzzed=false,wake=null;
+let TPL=null,ED=null,restEnd=0,restDur=1,restIv=null,clockIv=null,discArm=false,swapI=-1,buzzed=false,wake=null;
 {const l=lsGet('recomp-ed');if(l&&l.fecha&&l.ej)ED=l}
 const edLocal=()=>lsSet('recomp-ed',ED);
 const tpl=()=>TPL||TPL_DEF;
@@ -263,18 +263,18 @@ function renderHist(){const l=sesList().reverse().slice(0,15);
  $('#eHist').innerHTML=l.map(s=>`<details><summary><b>${esc(dlabel(s.fecha))}</b> · ${esc(sesName(s))}${s.dur?` · ${esc(s.dur)} min`:''}${(s.ej||[]).some(e=>e.mol)?' · ⚠ molestia':''}</summary><ul>${(s.ej||[]).map(e=>{const b=(e.s||[]).reduce((a,c)=>e1(c)>e1(a)?c:a,(e.s||[])[0]||{});return `<li>${esc(e.n)}: <span class="num">${(e.s||[]).length} series · mejor ${fmt(b.kg)} kg × ${fmt(b.r,0)}${b.rpe?' @'+fmt(b.rpe):''}${e1(b)?` → 1RM est. ${fmt(e1(b),0)} kg`:''}</span>${e.com?`<div class="mut">${esc(e.com)}</div>`:''}${e.mol?'<div class="mut">⚠ Molestia anotada</div>':''}</li>`}).join('')}</ul>${s.notas?`<p class="mut">${esc(s.notas)}</p>`:''}${typeof s.dia==='string'?`<button data-edit="${esc(s.fecha)}">Editar</button>`:''}</details>`).join('')||'<p class="mut">Aún no hay sesiones.</p>'}
 
 // Descanso: se calcula desde la hora de término, así no se desfasa si bloqueas la pantalla.
-function startRest(sec){restEnd=Date.now()+sec*1000;buzzed=false;lsSet('entreno-rest',restEnd);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(tickRest,500);tickRest()}
+function startRest(sec){restEnd=Date.now()+sec*1000;restDur=sec;lsSet('entreno-restdur',sec);buzzed=false;lsSet('entreno-rest',restEnd);$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(tickRest,500);tickRest()}
 function tickRest(){const r=(restEnd-Date.now())/1000;if(r<=-90){stopRest();return}
- $('#rest').classList.toggle('go',r<=0);$('#restT').textContent=r>0?'Descanso '+mmss(r):'A la serie · +'+mmss(-r);
+ $('#rest').classList.toggle('go',r<=0);$('#rest').style.setProperty('--p',Math.max(0,Math.min(1,r/restDur)));$('#restT').textContent=r>0?'Descanso '+mmss(r):'A la serie · +'+mmss(-r);
  if(r<=0&&!buzzed){buzzed=true;try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}}
-function toast(t){const r=$('#rest');$('#restT').textContent=t;r.hidden=false;r.classList.add('go');clearTimeout(toast._t);toast._t=setTimeout(()=>{if(!restIv)r.hidden=true},3500)}
+function toast(t){const r=$('#rest');$('#restT').textContent=t;r.hidden=false;r.classList.add('go');r.style.setProperty('--p',0);clearTimeout(toast._t);toast._t=setTimeout(()=>{if(!restIv)r.hidden=true},3500)}
 function stopRest(){clearInterval(restIv);restIv=null;$('#rest').hidden=true;lsSet('entreno-rest',null)}
-function resumeRest(){const r=lsGet('entreno-rest');if(r&&r-Date.now()>-90000){restEnd=r;buzzed=r<Date.now();$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(tickRest,500);tickRest()}}
+function resumeRest(){const r=lsGet('entreno-rest');if(r&&r-Date.now()>-90000){restEnd=r;restDur=lsGet('entreno-restdur',90)||90;buzzed=r<Date.now();$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(tickRest,500);tickRest()}}
 function tickClock(){clearInterval(clockIv);clockIv=null;if(ED&&ED.inicio&&!ED.fin)clockIv=setInterval(()=>{const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)},1000)}
 // Pantalla encendida mientras hay una sesión en curso.
 async function wakeSync(){const want=!!(ED&&ED.inicio&&!ED.fin)&&document.visibilityState==='visible';
  try{if(want&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!want&&wake){await wake.release();wake=null}}catch(e){wake=null}}
-$('#rest30').onclick=()=>{restEnd=Math.max(restEnd,Date.now())+30000;buzzed=false;lsSet('entreno-rest',restEnd);tickRest()};$('#restX').onclick=stopRest;
+$('#rest30').onclick=()=>{restEnd=Math.max(restEnd,Date.now())+30000;restDur=Math.max(restDur,(restEnd-Date.now())/1000);buzzed=false;lsSet('entreno-rest',restEnd);tickRest()};$('#restX').onclick=stopRest;
 $('#eHead').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.d){S._ed=b.dataset.d;S._msg='';renderEnt();return}
  const f=S._ef||TODAY,id=S._ed||sugDay(f);
@@ -385,9 +385,9 @@ $('#cSave').onclick=()=>{S.cfg={...cfg(),altura:num($('#cH').value)||174.5,pesoR
 // ---------- respaldo: exportar / importar ----------
 function buildExport(){const all=Store.all(),o={app:'entreno',v:1,version:VER,exportado:new Date().toISOString(),dias:{},sesiones:{},medidas:{},config:all['config/main']||{},coach:all['coach/notas']||null,programa:all['programa/main']||null,borrador:ED};
  Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')o.dias[id]=v;else if(c==='sesiones')o.sesiones[id]=v;else if(c==='medidas')o.medidas[id]=v});return o}
-async function exportData(){const name=`entreno-${iso(new Date())}.json`,txt=JSON.stringify(buildExport(),null,1),blob=new Blob([txt],{type:'application/json'});
+async function exportData(){const name=`recomp-${iso(new Date())}.json`,txt=JSON.stringify(buildExport(),null,1),blob=new Blob([txt],{type:'application/json'});
  const done=how=>{lsSet('entreno-lastexp',Date.now());$('#bkMsg').textContent=how;renderProg()};
- try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo de entreno'});done('Respaldo compartido. Si lo mandaste a Claude, escríbele que es tu check-in.');return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo de Recomp'});done('Respaldo compartido. Si lo mandaste a Claude, escríbele que es tu check-in.');return}}catch(e){if(e&&e.name==='AbortError')return}
  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);done(`Archivo ${name} guardado en Descargas. Adjúntalo en el check-in.`)}catch(e){$('#bkMsg').textContent='No se pudo exportar en este navegador.'}}
 async function importData(file){let o;try{o=JSON.parse(await file.text())}catch(e){$('#bkMsg').textContent='El archivo no es un JSON válido.';return}
  if(!o||typeof o!=='object'){$('#bkMsg').textContent='Archivo no reconocido.';return}
@@ -406,7 +406,7 @@ $('#bkImp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importDa
 // ---------- navegación y carga ----------
 function show(){const t=(location.hash||'#hoy').slice(1);S.tab=['hoy','entreno','progreso'].includes(t)?t:'hoy';
  ['hoy','entreno','progreso'].forEach(k=>{$('#'+k).hidden=k!==S.tab;document.querySelector(`nav a[href="#${k}"]`).setAttribute('aria-current',k===S.tab?'page':'false')});render()}
-function render(){if(!loaded)return;$('#hsub').textContent=`Bloque 1 · semana ${progWeek(TODAY)} · próxima sesión: ${dayName(sugDay(TODAY))}`;if(S.tab==='hoy')renderHoy();else if(S.tab==='entreno'){if(!entFocus())renderEnt()}else renderProg()}
+function render(){if(!loaded)return;$('#hsub').textContent=`Semana ${progWeek(TODAY)} del bloque. Próxima sesión: ${dayName(sugDay(TODAY))}`;if(S.tab==='hoy')renderHoy();else if(S.tab==='entreno'){if(!entFocus())renderEnt()}else renderProg()}
 function apply(all){S.dias={};S.ses={};S.med={};Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')S.dias[id]=v;else if(c==='sesiones')S.ses[id]=v;else if(c==='medidas')S.med[id]=v});
  S.cfg=all['config/main']||{};S.coach=all['coach/notas']||null;const p=all['programa/main'];TPL=p&&Array.isArray(p.dias)?p:null;
  const b=all['borrador/actual'];if(!ED&&b&&b.activo&&b.d)ED=b.d}
