@@ -1,5 +1,5 @@
 {
-const VER='1.2.1';
+const VER='1.2.2';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -423,6 +423,7 @@ if('serviceWorker' in navigator){
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')chk()})});
   setInterval(()=>{if(navigator.onLine)reg.update().catch(()=>{})},3600e3)}).catch(()=>{});
  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
+ $('#updForce').onclick=async()=>{$('#cMsg').textContent='Actualizando…';try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('entreno-')&&k!=='entreno-fonts').map(k=>caches.delete(k)));const r=await navigator.serviceWorker.getRegistration();if(r)await r.unregister()}catch(e){}location.reload()};
  $('#updGo').onclick=()=>navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.waiting)r.waiting.postMessage('skip');else location.reload()});
 }
 }

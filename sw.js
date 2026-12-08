@@ -1,11 +1,12 @@
 // Service worker: guarda la app en el teléfono para que abra sin internet.
 // Cada vez que se publique un cambio, subir el número de versión.
-const V = 'entreno-1.2.1';
+const V = 'entreno-1.2.2';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const FONTS = 'entreno-fonts';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)));
+  // cache:'reload' evita que el teléfono reutilice archivos viejos de su caché HTTP al actualizar.
+  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', e => {
@@ -42,7 +43,7 @@ self.addEventListener('fetch', e => {
     if (r.mode === 'navigate') return (await c.match('index.html')) || (await c.match('./')) || fetch(r);
     const hit = await c.match(r, { ignoreSearch: true });
     if (hit) return hit;
-    try { const res = await fetch(r); if (res.ok) c.put(r, res.clone()); return res; }
+    try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) c.put(r, res.clone()); return res; }
     catch (err) { return new Response('', { status: 504 }); }
   })());
 });
