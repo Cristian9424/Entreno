@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el teléfono para que abra sin internet.
 // Cada vez que se publique un cambio, subir el número de versión.
-const V = 'entreno-1.0.0';
+const V = 'entreno-1.1.0';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const FONTS = 'entreno-fonts';
 

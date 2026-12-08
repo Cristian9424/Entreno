@@ -1,5 +1,5 @@
 {
-const VER='1.0.0';
+const VER='1.1.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -142,12 +142,12 @@ $('#dprev').onclick=()=>{S.day=addD(S.day,-1);renderHoy()};$('#dnext').onclick=(
 const TPL_DEF={inicio:'2026-12-07',dias:[
  {id:'A',n:'Torso A',min:60,ej:[
   {n:'Press de banca',t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:180,g:'Pecho'},
-  {n:'Remo con mancuerna a una mano (apoyado)',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90,g:'Espalda'},
+  {n:'Remo con mancuerna a una mano (apoyado)',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Espalda',nota:'Descanso tras hacer ambos brazos'},
   {n:'Press militar de pie',t:'acc',s:3,lo:6,hi:8,rpe:7,rest:120,g:'Hombro',fino:true,nota:'Secundario liviano: glúteos apretados, sin arquear la espalda'},
-  {n:'Encogimientos con barra',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:75,g:'Trapecio',nota:'Con straps'},
-  {n:'Curl con barra',t:'acc',s:3,lo:8,hi:12,rpe:9,rest:60,g:'Bíceps',ss:'a'},
-  {n:'Extensión de tríceps sobre la cabeza (mancuerna)',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:60,g:'Tríceps',ss:'a'},
-  {n:'Dominadas (opcional, en casa)',t:'acc',s:2,lo:6,hi:12,rpe:8,rest:90,g:'Espalda',nota:'Solo si te da el tiempo'}]},
+  {n:'Encogimientos con barra',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:90,g:'Trapecio',nota:'Con straps'},
+  {n:'Curl con barra',t:'acc',s:3,lo:8,hi:12,rpe:9,rest:90,g:'Bíceps',ss:'a'},
+  {n:'Press francés',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:90,g:'Tríceps',ss:'a',nota:'Baja la barra detrás de la cabeza (no a la frente) para estirar más la cabeza larga'},
+  {n:'Dominadas (opcional)',t:'acc',s:2,lo:6,hi:12,rpe:8,rest:120,g:'Espalda',nota:'Agarre prono, peso corporal · solo si te da el tiempo'}]},
  {id:'B',n:'Pierna A',min:75,ej:[
   {n:'Sentadilla',t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:210,g:'Cuádriceps',nota:'Barra media'},
   {n:'Prensa',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Cuádriceps'},
@@ -187,6 +187,9 @@ let TPL=null,ED=null,restEnd=0,restIv=null,clockIv=null,discArm=false,swapI=-1,b
 {const l=lsGet('recomp-ed');if(l&&l.fecha&&l.ej)ED=l}
 const edLocal=()=>lsSet('recomp-ed',ED);
 const tpl=()=>TPL||TPL_DEF;
+const ssOn=()=>!!ED&&ED.ss!==false;
+const ssPartner=i=>{const x=ED.ej[i];if(!x||!x.ss||!ssOn())return -1;const j=ED.ej.findIndex((y,k)=>k!==i&&y.ss===x.ss);return j};
+const restTx=s=>s>=60?`${Math.floor(s/60)}:${pad(s%60)}`:`${s} s`;
 const tDay=id=>tpl().dias.find(d=>d.id===id);
 const progWeek=f=>Math.max(1,Math.floor((ms(monday(f))-ms(monday(tpl().inicio||'2026-12-07')))/6048e5)+1);
 function sugDay(f){const s=S.ses[f];if(s&&typeof s.dia==='string')return s.dia;const closed=sesList().some(x=>x.dia==='X'||(x.dia===4&&x.fecha>='2026-12-06'));if(!closed&&f<'2026-12-15')return 'X';if(parse(f).getDay()===2)return 'A';const w0=monday(f),done=new Set(sesList().filter(x=>x.fecha>=w0&&x.fecha<f).map(x=>x.dia));return ['A','B','C','D'].find(i=>!done.has(i))||'A'}
@@ -219,7 +222,7 @@ function mkEx(x,f){const g=sugFor(x,f);let sets;
  else sets=Array.from({length:x.s||3},()=>({k:'',kg:g.kg??null,r:null,rpe:null,done:false}));
  return{...x,sets,com:'',mol:false}}
 function saveDraft(){edLocal();if(ED)queue('borrador/actual',{activo:true,d:ED})}
-function newDraft(f,id,start){const d=tDay(id);if(!d)return;S._msg='';ED={fecha:f,dia:id,nombre:d.n,inicio:start?Date.now():null,fin:null,ej:d.ej.map(x=>mkEx(x,f)),rpe:null,notas:''};saveDraft();renderEnt()}
+function newDraft(f,id,start){const d=tDay(id);if(!d)return;S._msg='';ED={fecha:f,dia:id,nombre:d.n,inicio:start?Date.now():null,fin:null,ej:d.ej.map(x=>mkEx(x,f)),rpe:null,notas:'',ss:lsGet('entreno-ss-'+id,true)!==false};saveDraft();renderEnt()}
 const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+pad(m):m)+':'+pad(x)};
 function deloadCheck(){let down=0;MAIN.forEach(n=>{const h=histEx(n,'9999-12-31').slice(0,3).map(exE1);if(h.length===3&&h[0]<h[1]&&h[1]<h[2])down++});
  if(down>=2)return 'Tu 1RM estimado bajó 2 sesiones seguidas en dos o más básicos: considera una semana de descarga (−40 % de series, RPE 6–7).';
@@ -232,10 +235,10 @@ function exCard(x,i,f,live){const g=sugFor(x,f),dis=live?'':' disabled';
  let bo=0;const rows=x.sets.map((s,j)=>{const lab=s.k==='top'?'Top':s.k==='bo'?'BO '+(++bo):String(j+1);
   return `<span class="sl${s.k==='top'?' top':''}">${lab}</span>`+[['kg',s.kg,'kg','0.25'],['r',s.r,'reps','1'],['rpe',s.rpe,'RPE','0.5']].map(([k,v,l,st])=>`<input type="number" inputmode="decimal" step="${st}" data-i="${i}" data-j="${j}" data-k="${k}" value="${v??''}" aria-label="${esc(x.n)} ${lab} ${l}"${dis}>`).join('')+`<button class="ok" data-ok="${i}:${j}" aria-pressed="${!!s.done}" aria-label="Serie hecha"${dis}>✓</button>`}).join('');
  const allDone=x.sets.length&&x.sets.every(s=>s.done);
- return `<div class="ex${allDone?' done':''}"><div class="exh"><h3>${esc(x.n)}</h3><span>${x.t==='top'?'<span class="tag top">Básico</span> ':''}${x.ss?`<span class="tag ss">Superserie ${esc(String(x.ss).toUpperCase())}</span> `:''}${x.g?`<span class="tag">${esc(x.g)}</span>`:''}</span></div>`
+ return `<div class="ex${allDone?' done':''}"><div class="exh"><h3>${esc(x.n)}</h3><span>${x.t==='top'?'<span class="tag top">Básico</span> ':''}${x.ss&&(!ED||ssOn())?`<span class="tag ss">Superserie ${esc(String(x.ss).toUpperCase())}</span> `:''}${x.g?`<span class="tag">${esc(x.g)}</span>`:''}</span></div>`
  +(x.nota?`<div class="info">${esc(x.nota)}</div>`:'')+`<div class="info">Objetivo: ${tgt}</div><div class="info">${sug}</div>`+(g.prev?`<div class="info">Anterior: ${esc(g.prev)}</div>`:'')
  +`<div class="sg"><span>Serie</span><span>kg</span><span>Reps</span><span>RPE</span><span></span>${rows}</div>`
- +(live?`<div class="tools"><button data-a="add" data-i="${i}">+ serie</button><button data-a="del" data-i="${i}">− serie</button><button data-a="swap" data-i="${i}">Cambiar</button><button data-a="up" data-i="${i}" aria-label="Subir">↑</button><button data-a="dn" data-i="${i}" aria-label="Bajar">↓</button><button data-a="rm" data-i="${i}">Quitar</button></div>`
+ +(live?`<div class="row" style="margin-top:10px"><span class="mut grow">Descanso${x.ss&&ssOn()?' después del par':''}: <b class="num" style="color:var(--ink)">${restTx(x.rest||90)}</b></span><button data-a="rm15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos menos de descanso">−15 s</button><button data-a="rp15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos más de descanso">+15 s</button></div><div class="tools"><button data-a="add" data-i="${i}">+ serie</button><button data-a="del" data-i="${i}">− serie</button><button data-a="swap" data-i="${i}">Cambiar</button><button data-a="up" data-i="${i}" aria-label="Subir">↑</button><button data-a="dn" data-i="${i}" aria-label="Bajar">↓</button><button data-a="rm" data-i="${i}">Quitar</button></div>`
  +(swapI===i?`<div class="row" style="margin-top:8px"><input class="grow" id="swN" list="exNames" placeholder="Nuevo ejercicio"><button data-a="swok" data-i="${i}">OK</button></div>`:'')
  +`<div class="row" style="margin-top:8px"><input class="grow" data-com="${i}" placeholder="Comentario: técnica, cambios…" value="${esc(x.com||'')}"><label class="chk"><input type="checkbox" data-mol="${i}"${x.mol?' checked':''}> Molestia</label></div>`:'')+'</div>'}
 function renderList(){const f=ED?ED.fecha:(S._ef||TODAY),d=tDay(ED?ED.dia:(S._ed||sugDay(f)));const list=ED?ED.ej:(d?d.ej.map(x=>mkEx(x,f)):[]);$('#eList').innerHTML=list.map((x,i)=>exCard(x,i,f,!!ED)).join('')}
@@ -248,7 +251,8 @@ function renderEnt(){const f=ED?ED.fecha:(S._ef||TODAY),id=ED?ED.dia:(S._ed||sug
  const dl=deloadCheck();if(dl)h+=`<div class="alert">${esc(dl)}</div>`;
  const fr=d&&d.ej.find(x=>x.fino&&x.t==='top');if(fr)h+=`<div class="alert ok">Lleva los discos fraccionales: hoy toca ${esc(fr.n.toLowerCase())}.</div>`;
  if(!ED)h+='<div class="row" style="margin-top:12px"><button class="pri grow" id="eGo">Iniciar sesión</button><button class="grow" id="eLog">Solo registrar</button></div>';
- else if(ED.inicio&&!ED.fin)h+=`<div class="row" style="margin-top:12px;justify-content:space-between"><span class="clock" id="eClock">${mmss((Date.now()-ED.inicio)/1000)}</span><span class="mut">desde las ${esc(new Date(ED.inicio).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))}</span></div>`;
+ if(ED&&ED.ej.some(x=>x.ss))h+=`<div class="row" style="margin-top:10px"><span class="grow">Superseries${ssOn()?': sin descanso entre los ejercicios del par':': cada ejercicio con su descanso'}</span><button id="eSS" aria-pressed="${ssOn()}">${ssOn()?'Activadas':'Desactivadas'}</button></div>`;
+ if(!ED);else if(ED.inicio&&!ED.fin)h+=`<div class="row" style="margin-top:12px;justify-content:space-between"><span class="clock" id="eClock">${mmss((Date.now()-ED.inicio)/1000)}</span><span class="mut">desde las ${esc(new Date(ED.inicio).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))}</span></div>`;
  else if(!ED.inicio)h+='<button id="eStart" style="margin-top:10px;width:100%">Iniciar cronómetro ahora</button>';
  $('#eHead').innerHTML=h;renderList();
  $('#eFoot').hidden=!ED;if(ED){$('#eR').value=ED.rpe??'';$('#eN').value=ED.notas||''}
@@ -263,6 +267,7 @@ function startRest(sec){restEnd=Date.now()+sec*1000;buzzed=false;lsSet('entreno-
 function tickRest(){const r=(restEnd-Date.now())/1000;if(r<=-90){stopRest();return}
  $('#rest').classList.toggle('go',r<=0);$('#restT').textContent=r>0?'Descanso '+mmss(r):'A la serie · +'+mmss(-r);
  if(r<=0&&!buzzed){buzzed=true;try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}}
+function toast(t){const r=$('#rest');$('#restT').textContent=t;r.hidden=false;r.classList.add('go');clearTimeout(toast._t);toast._t=setTimeout(()=>{if(!restIv)r.hidden=true},3500)}
 function stopRest(){clearInterval(restIv);restIv=null;$('#rest').hidden=true;lsSet('entreno-rest',null)}
 function resumeRest(){const r=lsGet('entreno-rest');if(r&&r-Date.now()>-90000){restEnd=r;buzzed=r<Date.now();$('#rest').hidden=false;clearInterval(restIv);restIv=setInterval(tickRest,500);tickRest()}}
 function tickClock(){clearInterval(clockIv);clockIv=null;if(ED&&ED.inicio&&!ED.fin)clockIv=setInterval(()=>{const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)},1000)}
@@ -273,6 +278,7 @@ $('#rest30').onclick=()=>{restEnd=Math.max(restEnd,Date.now())+30000;buzzed=fals
 $('#eHead').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.d){S._ed=b.dataset.d;S._msg='';renderEnt();return}
  const f=S._ef||TODAY,id=S._ed||sugDay(f);
+ if(b.id==='eSS'&&ED){ED.ss=!ssOn();lsSet('entreno-ss-'+ED.dia,ED.ss);saveDraft();renderEnt();return}
  if(b.id==='eGo')newDraft(f,id,true);else if(b.id==='eLog')newDraft(f,id,false);else if(b.id==='eStart'&&ED){ED.inicio=Date.now();saveDraft();renderEnt()}};
 $('#eHead').oninput=e=>{const t=e.target;if(t.id!=='eSue'&&t.id!=='eEne')return;const f=ED?ED.fecha:(S._ef||TODAY),k=t.id==='eSue'?'sueno':'energia';S.dias[f]={...dayDoc(f),[k]:num(t.value),fecha:f};queue('dias/'+f,S.dias[f])};
 $('#eHead').onchange=e=>{const t=e.target;if(t.id==='eF'&&t.value){S._ef=t.value;S._ed=null;S._msg='';renderEnt()}else if(t.id==='eSue'||t.id==='eEne')renderEnt()};
@@ -280,8 +286,8 @@ $('#eList').oninput=e=>{const t=e.target;if(!ED)return;if(t.dataset.k){ED.ej[+t.
 $('#eList').onchange=e=>{const t=e.target;if(ED&&t.dataset.mol!=null){ED.ej[+t.dataset.mol].mol=t.checked;saveDraft()}};
 $('#eList').onclick=e=>{if(!ED)return;const ok=e.target.closest('[data-ok]');
  if(ok){const[i,j]=ok.dataset.ok.split(':').map(Number),x=ED.ej[i],s=x.sets[j];s.done=!s.done;
-  if(s.done){if(s.k==='top'&&s.kg)x.sets.forEach(z=>{if(z.k==='bo'&&!z.done)z.kg=rnd(s.kg*.9,stepOf(x))});startRest(x.rest||(x.t==='top'?180:90))}
-  saveDraft();renderList();return}
+  if(s.done){if(s.k==='top'&&s.kg)x.sets.forEach(z=>{if(z.k==='bo'&&!z.done)z.kg=rnd(s.kg*.9,stepOf(x))});const pj=ssPartner(i);if(pj>i){stopRest();S._toast=`Superserie: ahora ${ED.ej[pj].n}`}else startRest(x.rest||(x.t==='top'?180:90))}
+  saveDraft();renderList();if(S._toast){toast(S._toast);S._toast=null}return}
  const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,x=ED.ej[i],a=b.dataset.a;if(!x)return;
  if(a==='add'){const l=x.sets[x.sets.length-1]||{};x.sets.push({k:l.k==='top'?'bo':(l.k||''),kg:l.k==='top'&&l.kg?rnd(l.kg*.9,stepOf(x)):(l.kg??null),r:null,rpe:null,done:false})}
  else if(a==='del'){if(x.sets.length>1)x.sets.pop()}
@@ -290,6 +296,7 @@ $('#eList').onclick=e=>{if(!ED)return;const ok=e.target.closest('[data-ok]');
  else if(a==='up'&&i>0){[ED.ej[i-1],ED.ej[i]]=[ED.ej[i],ED.ej[i-1]]}
  else if(a==='dn'&&i<ED.ej.length-1){[ED.ej[i+1],ED.ej[i]]=[ED.ej[i],ED.ej[i+1]]}
  else if(a==='rm'){ED.ej.splice(i,1)}
+ else if(a==='rm15'||a==='rp15'){x.rest=Math.max(15,Math.min(600,(x.rest||90)+(a==='rp15'?15:-15)))}
  saveDraft();renderList();if(a==='swap'&&swapI===i)setTimeout(()=>{const s=$('#swN');if(s)s.focus()},0)};
 $('#eR').oninput=e=>{if(ED){ED.rpe=num(e.target.value);saveDraft()}};$('#eN').oninput=e=>{if(ED){ED.notas=e.target.value;saveDraft()}};
 $('#nxAdd').onclick=()=>{if(!ED)return;const n=$('#nxN').value.trim();if(!n)return;const x=$('#nxT').value==='top'?{n,t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:180,g:''}:{n,t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90,g:''};ED.ej.push(mkEx(x,ED.fecha));$('#nxN').value='';saveDraft();renderList()};
