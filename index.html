@@ -116,7 +116,10 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);co
 dialog::backdrop{background:rgba(10,12,16,.55)}dialog p{margin:8px 0}
 #eWarn ul{padding-left:18px;margin:8px 0 12px}.lnk{background:none;border:0;padding:4px 0;min-height:34px;color:var(--brand);text-decoration:underline;text-align:left;font-weight:500}
 .sg button.sl{background:transparent;border:1px dashed transparent;padding:0;min-height:40px;border-radius:10px}.sg button.sl.nrb{border-color:var(--mut);color:var(--mut)}
-.sg .nr{opacity:.35}.sg input.miss{border-color:var(--pp);background:light-dark(#FDECEE,#3A1A1F)}
+.sg .nr{opacity:.35}
+.sg .sl.cal{color:var(--mut);font-weight:600}.sg input.cal{background:transparent;border:1px dashed var(--line);font-weight:500;color:var(--mut)}
+.sg .calp{font-size:12px;color:var(--mut);text-align:center}.sg .ok.cal{min-height:40px;border-style:dashed}.sg .ok.cal[aria-pressed=true]{background:var(--soft);color:var(--pg);border-color:var(--pg)}
+.calbox{margin-top:12px;padding:14px;border-radius:16px;background:var(--brand-s)}.calbox .bar{margin:10px 0 6px}.sg input.miss{border-color:var(--pp);background:light-dark(#FDECEE,#3A1A1F)}
 .ex.omit{opacity:.7;border-style:dashed}.mini-b{min-height:38px;padding:4px 12px;font-size:14px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:99px;padding:5px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;z-index:5;box-shadow:0 10px 30px rgba(23,27,36,.12)}
 nav a{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:99px;text-decoration:none;color:var(--mut);font-size:16px;font-weight:650;font-variation-settings:'wdth' 112}
