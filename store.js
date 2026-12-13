@@ -34,7 +34,8 @@ window.Store = (() => {
 
   function mirror() {
     if (!dirty) return; dirty = false;
-    try { localStorage.setItem(MIR, JSON.stringify(mem)); } catch (e) {}
+    // Los respaldos automáticos solo van en IndexedDB, para no llenar localStorage.
+    try { const o = {}; for (const k in mem) if (!k.startsWith('respaldo/')) o[k] = mem[k]; localStorage.setItem(MIR, JSON.stringify(o)); } catch (e) {}
   }
   function mirrorSoon() { dirty = true; clearTimeout(mt); mt = setTimeout(mirror, 600); }
 

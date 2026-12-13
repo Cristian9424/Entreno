@@ -1,5 +1,5 @@
 {
-const VER='1.2.7';
+const VER='1.3.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -153,7 +153,7 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Prensa',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Cuádriceps'},
   {n:'Curl femoral sentado',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90,g:'Isquios',nota:'RPE ≤ 8 · atento al isquio izquierdo'},
   {n:'Extensión de cuádriceps',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:75,g:'Cuádriceps'},
-  {n:'Elevaciones laterales',t:'acc',s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
+  {n:'Elevaciones laterales (pierna)',t:'acc',s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
   {n:'Gemelos',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos',nota:'Pausa de 1–2 s abajo'},
   {n:'Hiperextensiones (banco romano)',t:'acc',s:2,lo:10,hi:15,rpe:6.5,rest:75,g:'Espalda baja',nota:'Columna neutra, movimiento desde la cadera · RPE 6–7, nunca al fallo · carga con disco o mancuerna solo si sobran 4+ reps'}]},
  {id:'C',n:'Torso B',min:90,ej:[
@@ -162,7 +162,7 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Dominadas',t:'acc',s:4,lo:6,hi:12,rpe:8,rest:120,g:'Espalda',nota:'O jalón al pecho; lastradas si pasas de 12'},
   {n:'Remo en T con apoyo de pecho',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90,g:'Espalda'},
   {n:'Press inclinado con mancuernas',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Pecho'},
-  {n:'Elevaciones laterales',t:'acc',s:4,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true,nota:'Última serie con descendentes'},
+  {n:'Elevaciones laterales (torso)',t:'acc',s:4,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true,nota:'Última serie con descendentes'},
   {n:'Curl bayesiano en polea',t:'acc',s:3,lo:8,hi:12,rpe:9,rest:60,g:'Bíceps',ss:'b',nota:'De espaldas a la polea, brazo hacia atrás (bicep estirado) · misma estación que el tríceps'},
   {n:'Extensión de tríceps en polea sobre la cabeza',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:60,g:'Tríceps',ss:'b'},
   {n:'Deltoide posterior',t:'acc',s:2,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide posterior'}]},
@@ -172,7 +172,7 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Sentadilla búlgara',t:'acc',s:2,lo:8,hi:10,rpe:8,rest:90,g:'Cuádriceps',nota:'Repeticiones por pierna'},
   {n:'Curl femoral sentado',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90,g:'Isquios',nota:'RPE ≤ 8 · atento al isquio izquierdo'},
   {n:'Encogimientos',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:75,g:'Trapecio',nota:'Barra o mancuernas, con straps'},
-  {n:'Elevaciones laterales',t:'acc',s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
+  {n:'Elevaciones laterales (pierna)',t:'acc',s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
   {n:'Gemelos',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos'},
   {n:'Rueda abdominal o plancha con carga',t:'acc',s:2,lo:8,hi:15,rpe:8,rest:60,g:'Core'}]},
  {id:'X',n:'Cierre 70s · Día 4',min:120,ej:[
@@ -183,6 +183,44 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Elevación de piernas',t:'acc',s:4,lo:12,hi:15,rpe:8,rest:60,g:'Core'}]}
 ]};
 const MAIN=['Sentadilla','Press de banca','Peso muerto','Press militar'];
+// ---- programa: validación, historial, migraciones ----
+const IDS=['A','B','C','D','X'];
+function validProg(p){
+ if(!p||typeof p!=='object'||Array.isArray(p))return 'el programa no es un objeto.';
+ if(p.inicio!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(String(p.inicio)))return '"inicio" debe tener formato AAAA-MM-DD.';
+ if(!Array.isArray(p.dias)||!p.dias.length)return 'no trae días ("dias" vacío o ausente).';
+ const seen=new Set();
+ for(let di=0;di<p.dias.length;di++){const d=p.dias[di],w=`día ${di+1}${d&&d.id?` (${d.id})`:''}`;
+  if(!d||typeof d!=='object')return `${w}: no es un objeto.`;
+  if(!IDS.includes(d.id))return `${w}: "id" debe ser A, B, C, D o X.`;
+  if(seen.has(d.id))return `${w}: el id ${d.id} está repetido.`;seen.add(d.id);
+  if(typeof d.n!=='string'||!d.n.trim())return `${w}: falta el nombre ("n").`;
+  if(!Array.isArray(d.ej)||!d.ej.length)return `${w}: no trae ejercicios ("ej").`;
+  for(let ei=0;ei<d.ej.length;ei++){const x=d.ej[ei],we=`${w}, ejercicio ${ei+1}${x&&x.n?` (${x.n})`:''}`,nm=v=>typeof v==='number'&&isFinite(v);
+   if(!x||typeof x!=='object')return `${we}: no es un objeto.`;
+   if(typeof x.n!=='string'||!x.n.trim())return `${we}: falta el nombre ("n").`;
+   if(x.t!=='top'&&x.t!=='acc')return `${we}: "t" debe ser "top" o "acc".`;
+   if(x.t==='top'&&!(nm(x.r)&&x.r>0))return `${we}: un ejercicio "top" necesita "r" (reps del top set).`;
+   if(x.t==='top'&&!(nm(x.rpe)&&x.rpe>0&&x.rpe<=10))return `${we}: un ejercicio "top" necesita "rpe" entre 1 y 10.`;
+   if(x.t==='acc'&&!(nm(x.lo)&&nm(x.hi)&&x.lo>0&&x.lo<=x.hi))return `${we}: un ejercicio "acc" necesita "lo" y "hi" (lo ≤ hi).`;
+   if(x.kg!=null&&!(nm(x.kg)&&x.kg>=0))return `${we}: "kg" debe ser un número ≥ 0.`;
+   if(x.bopct!=null&&!(nm(x.bopct)&&x.bopct>0&&x.bopct<=50))return `${we}: "bopct" debe estar entre 1 y 50.`;
+  }}
+ return null}
+const LAT='Elevaciones laterales';
+const latName=dia=>['B','D','X',2,4].includes(dia)?LAT+' (pierna)':LAT+' (torso)';
+function migSes(s){let ch=false;(s&&s.ej||[]).forEach(e=>{if(e.n===LAT){e.n=latName(s.dia);ch=true}});(s&&s.omit||[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(s.dia);ch=true}});return ch}
+function migProg(p){let ch=false;(p&&Array.isArray(p.dias)?p.dias:[]).forEach(d=>(d&&Array.isArray(d.ej)?d.ej:[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(d.id);ch=true}}));return ch}
+const stampNow=()=>{const d=new Date();return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+function progHist(){return Object.entries(Store.all()).filter(([k])=>k.startsWith('programa/hist/')).map(([k,v])=>({k,f:k.slice(14),v})).sort((a,b)=>a.f<b.f?1:-1)}
+function autoBk(){return Object.entries(Store.all()).filter(([k])=>k.startsWith('respaldo/')).map(([k,v])=>({k,f:k.slice(9),v})).sort((a,b)=>a.f<b.f?1:-1)}
+async function setProg(p,motivo){const prev=JSON.parse(JSON.stringify(tpl()));
+ if(JSON.stringify(prev)===JSON.stringify(p))return false;
+ const ok1=await Store.put('programa/hist/'+stampNow(),{guardado:stampNow(),motivo,programa:prev});
+ for(const h of progHist().slice(10))await Store.del(h.k);
+ TPL=p;const ok2=await Store.put('programa/main',p);return ok1&&ok2}
+const bpOf=x=>x.bopct!=null?x.bopct:10;
+const boKg=(x,top)=>rnd(top*(1-bpOf(x)/100),stepOf(x));
 let TPL=null,ED=null,restEnd=0,restDur=1,restIv=null,clockIv=null,discArm=false,swapI=-1,buzzed=false,wake=null;
 {const l=lsGet('recomp-ed');if(l&&l.fecha&&l.ej)ED=l}
 const edLocal=()=>lsSet('recomp-ed',ED);
@@ -198,11 +236,12 @@ const sesName=s=>s.nombre||(typeof s.dia==='number'?`70's · S${s.semana} D${s.d
 const rnd=(x,st)=>Math.max(0,Math.round(x/st)*st);
 const stepOf=x=>x.fino?1.25:2.5;
 const entFocus=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#entreno')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))};
-function histEx(name,before){const out=[];sesList().filter(s=>s.fecha<before).reverse().forEach(s=>{const e=(s.ej||[]).find(y=>y.n===name);if(e&&(e.s||[]).some(z=>+z.kg>0&&+z.r>0))out.push({...e,fecha:s.fecha})});return out}
+function histEx(name,before){const out=[];sesList().filter(s=>s.fecha<before).reverse().forEach(s=>{const e=(s.ej||[]).find(y=>y.n===name);if(e&&(e.s||[]).some(z=>z.kg!=null&&+z.kg>=0&&+z.r>0))out.push({...e,fecha:s.fecha})});return out}
 const exE1=e=>{const t=(e.s||[]).filter(z=>z.k==='top');const l=t.length?t:(e.s||[]);return Math.max(0,...l.map(e1))};
 function ready(f){const d=S.dias[f]||{};return{low:(d.sueno!=null&&d.sueno<6)||(d.energia!=null&&d.energia<=2),d}}
 function sugFor(x,f){const h=histEx(x.n,f),last=h[0],rd=ready(f),o={};
  if(last){const b=last.s.reduce((a,c)=>e1(c)>e1(a)?c:a,last.s[0]);o.prev=`${fmt(b.kg)} kg × ${fmt(b.r,0)}${b.rpe?' @'+fmt(b.rpe):''} (${dshort(ms(last.fecha))})`}
+ if(x.kg!=null){const fx='Carga fijada en el programa (descarga o retorno).';o.fixed=true;if(x.t==='top'){o.top=x.kg;o.rpe=x.rpe;o.bo=x.bo||2;o.why=fx;if(last)o.e1=exE1(last)}else{o.kg=x.kg;o.why=fx}return o}
  if(!last)return o;
  if(x.t==='top'){const E=exE1(last),rpe=rd.low?Math.min(7,x.rpe):x.rpe;o.e1=E;o.top=rnd(.975*E/(1+(x.r+10-rpe)/30),stepOf(x));o.rpe=rpe;
   const L=h.slice(0,3).map(exE1),boL=(last.s||[]).filter(z=>z.k==='bo').length||x.bo||2;let n=boL,why='Mantén los back-offs de la última vez.';
@@ -218,7 +257,7 @@ function sugFor(x,f){const h=histEx(x.n,f),last=h[0],rd=ready(f),o={};
  else{o.kg=kg;o.why='Mismo peso; intenta +1 repetición en alguna serie.'}
  if(rd.low)o.why+=' Hoy deja 1 repetición más en reserva.';return o}
 function mkEx(x,f){const g=sugFor(x,f);let sets;
- if(x.t==='top'){const n=g.bo||x.bo||2,bk=g.top?rnd(g.top*.9,stepOf(x)):null;sets=[{k:'top',kg:g.top??null,r:null,rpe:null,done:false},...Array.from({length:n},()=>({k:'bo',kg:bk,r:null,rpe:null,done:false}))]}
+ if(x.t==='top'){const n=g.bo||x.bo||2,bk=g.top!=null?boKg(x,g.top):null;sets=[{k:'top',kg:g.top??null,r:null,rpe:null,done:false},...Array.from({length:n},()=>({k:'bo',kg:bk,r:null,rpe:null,done:false}))]}
  else sets=Array.from({length:x.s||3},()=>({k:'',kg:g.kg??null,r:null,rpe:null,done:false}));
  return{...x,sets,com:'',mol:false}}
 function saveDraft(){edLocal();if(ED)queue('borrador/actual',{activo:true,d:ED})}
@@ -228,17 +267,18 @@ function deloadCheck(){let down=0;MAIN.forEach(n=>{const h=histEx(n,'9999-12-31'
  if(down>=2)return 'Tu 1RM estimado bajó 2 sesiones seguidas en dos o más básicos: considera una semana de descarga (−40 % de series, RPE 6–7).';
  const w=progWeek(TODAY);return w>=8?`Llevas ${w} semanas de bloque: toca planificar una descarga.`:''}
 function exCard(x,i,f,live){const g=sugFor(x,f),dis=live?'':' disabled';
- const tgt=x.t==='top'?`top set 1 × ${x.r} @RPE ${fmt(g.rpe||x.rpe)} · back-offs de ${esc(x.bor||'6–8')} reps con −10 %`:`${x.sets.length} × ${x.lo}–${x.hi} @RPE ${fmt(x.rpe)}`;
- let sug;if(x.t==='top'&&g.top)sug=`Sugerido: <b>${fmt(g.top)} kg</b> top · <b>${fmt(rnd(g.top*.9,stepOf(x)))} kg</b> × ${g.bo} back-offs · 1RM est. ${fmt(g.e1,0)} kg. ${esc(g.why)}`;
+ const tgt=x.t==='top'?`top set 1 × ${x.r} @RPE ${fmt(g.rpe||x.rpe)} · back-offs de ${esc(x.bor||'6–8')} reps con −${fmt(bpOf(x))} %`:`${x.sets.length} × ${x.lo}–${x.hi} @RPE ${fmt(x.rpe)}`;
+ let sug;if(x.t==='top'&&g.top!=null)sug=`Sugerido: <b>${fmt(g.top)} kg</b> top · <b>${fmt(boKg(x,g.top))} kg</b> × ${g.bo} back-offs${g.e1?` · 1RM est. ${fmt(g.e1,0)} kg`:''}. ${esc(g.why)}`;
  else if(g.kg!=null)sug=`Sugerido: <b>${fmt(g.kg)} kg</b>. ${esc(g.why)}`;
  else sug='Sin historial: elige una carga para el RPE objetivo y la próxima vez te sugiero.';
- let bo=0;const rows=x.sets.map((s,j)=>{const lab=s.k==='top'?'Top':s.k==='bo'?'BO '+(++bo):String(j+1);
-  return `<span class="sl${s.k==='top'?' top':''}">${lab}</span>`+[['kg',s.kg,'kg','0.25'],['r',s.r,'reps','1'],['rpe',s.rpe,'RPE','0.5']].map(([k,v,l,st])=>`<input type="number" inputmode="decimal" step="${st}" data-i="${i}" data-j="${j}" data-k="${k}" value="${v??''}" aria-label="${esc(x.n)} ${lab} ${l}"${dis}>`).join('')+`<button class="ok" data-ok="${i}:${j}" aria-pressed="${!!s.done}" aria-label="Serie hecha"${dis}>✓</button>`}).join('');
- const allDone=x.sets.length&&x.sets.every(s=>s.done);
+ let bo=0;const miss=S._miss||new Set();const rows=x.sets.map((s,j)=>{const lab=s.k==='top'?'Top':s.k==='bo'?'BO '+(++bo):String(j+1),nr=!!s.skip,d2=live&&!nr?'':' disabled';
+  return (live?`<button class="sl${s.k==='top'?' top':''}${nr?' nrb':''}" data-nr="${i}:${j}" aria-pressed="${nr}" aria-label="${nr?'Serie '+lab+' marcada como no realizada. Toca para retomarla':'Marcar serie '+lab+' como no realizada'}">${nr?'NR':lab}</button>`:`<span class="sl${s.k==='top'?' top':''}">${lab}</span>`)+[['kg',s.kg,'kg','0.25'],['r',s.r,'reps','1'],['rpe',s.rpe,'RPE','0.5']].map(([k,v,l,st])=>`<input type="number" inputmode="decimal" step="${st}" class="${nr?'nr':''}${miss.has(`${i}:${j}:${k}`)?' miss':''}" data-i="${i}" data-j="${j}" data-k="${k}" value="${nr?'':v??''}" aria-label="${esc(x.n)} ${lab} ${l}"${d2}>`).join('')+`<button class="ok${nr?' nr':''}" data-ok="${i}:${j}" aria-pressed="${!!s.done}" aria-label="Serie hecha"${d2}>✓</button>`}).join('');
+ const allDone=x.sets.length&&x.sets.every(s=>s.done||s.skip);
+ if(live&&x.skip)return `<div class="ex omit"><div class="exh"><h3>${esc(x.n)}</h3><span class="tag">Omitido</span></div><div class="info">No se guarda ni cuenta para tu historial ni para las sugerencias.</div><div class="tools"><button data-a="omit" data-i="${i}">Retomar ejercicio</button></div><div class="row" style="margin-top:8px"><input class="grow" data-com="${i}" placeholder="Motivo (opcional): sin máquina, molestia…" value="${esc(x.com||'')}"></div></div>`;
  return `<div class="ex${allDone?' done':''}"><div class="exh"><h3>${esc(x.n)}</h3><span>${x.t==='top'?'<span class="tag top">Básico</span> ':''}${x.ss&&(!ED||ssOn())?`<span class="tag ss">Superserie ${esc(String(x.ss).toUpperCase())}</span> `:''}${x.g?`<span class="tag">${esc(x.g)}</span>`:''}</span></div>`
  +(x.nota?`<div class="info">${esc(x.nota)}</div>`:'')+`<div class="info">Objetivo: ${tgt}</div><div class="info">${sug}</div>`+(g.prev?`<div class="info">Anterior: ${esc(g.prev)}</div>`:'')
  +`<div class="sg"><span>Serie</span><span>kg</span><span>Reps</span><span>RPE</span><span></span>${rows}</div>`
- +(live?`<div class="row" style="margin-top:10px"><span class="mut grow">Descanso${x.ss&&ssOn()?' después del par':''}: <b class="num" style="color:var(--ink)">${restTx(x.rest||90)}</b></span><button data-a="rm15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos menos de descanso">−15 s</button><button data-a="rp15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos más de descanso">+15 s</button></div><div class="tools"><button data-a="add" data-i="${i}">+ serie</button><button data-a="del" data-i="${i}">− serie</button><button data-a="swap" data-i="${i}">Cambiar</button><button data-a="up" data-i="${i}" aria-label="Subir">↑</button><button data-a="dn" data-i="${i}" aria-label="Bajar">↓</button><button data-a="rm" data-i="${i}">Quitar</button></div>`
+ +(live?`<div class="row" style="margin-top:10px"><span class="mut grow">Descanso${x.ss&&ssOn()?' después del par':''}: <b class="num" style="color:var(--ink)">${restTx(x.rest||90)}</b></span><button data-a="rm15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos menos de descanso">−15 s</button><button data-a="rp15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos más de descanso">+15 s</button></div><div class="tools"><button data-a="add" data-i="${i}">+ serie</button><button data-a="del" data-i="${i}">− serie</button><button data-a="swap" data-i="${i}">Cambiar</button><button data-a="up" data-i="${i}" aria-label="Subir">↑</button><button data-a="dn" data-i="${i}" aria-label="Bajar">↓</button><button data-a="omit" data-i="${i}">Omitir ejercicio</button><button data-a="rm" data-i="${i}">Quitar</button></div>`
  +(swapI===i?`<div class="row" style="margin-top:8px"><input class="grow" id="swN" list="exNames" placeholder="Nuevo ejercicio"><button data-a="swok" data-i="${i}">OK</button></div>`:'')
  +`<div class="row" style="margin-top:8px"><input class="grow" data-com="${i}" placeholder="Comentario: técnica, cambios…" value="${esc(x.com||'')}"><label class="chk"><input type="checkbox" data-mol="${i}"${x.mol?' checked':''}> Molestia</label></div>`:'')+'</div>'}
 function renderList(){const f=ED?ED.fecha:(S._ef||TODAY),d=tDay(ED?ED.dia:(S._ed||sugDay(f)));const list=ED?ED.ej:(d?d.ej.map(x=>mkEx(x,f)):[]);$('#eList').innerHTML=list.map((x,i)=>exCard(x,i,f,!!ED)).join('')}
@@ -251,6 +291,7 @@ function renderEnt(){const f=ED?ED.fecha:(S._ef||TODAY),id=ED?ED.dia:(S._ed||sug
  const dl=deloadCheck();if(dl)h+=`<div class="alert">${esc(dl)}</div>`;
  const fr=d&&d.ej.find(x=>x.fino&&x.t==='top');if(fr)h+=`<div class="alert ok">Lleva los discos fraccionales: hoy toca ${esc(fr.n.toLowerCase())}.</div>`;
  if(!ED)h+='<div class="row" style="margin-top:12px"><button class="pri grow" id="eGo">Iniciar sesión</button><button class="grow" id="eLog">Solo registrar</button></div>';
+ if(ED)h+='<p class="mut" style="margin:10px 0 0">Si no hiciste una serie, toca su número para marcarla como no realizada (NR).</p>';
  if(ED&&ED.ej.some(x=>x.ss))h+=`<div class="row" style="margin-top:10px"><span class="grow">Superseries${ssOn()?': sin descanso entre los ejercicios del par':': cada ejercicio con su descanso'}</span><button id="eSS" aria-pressed="${ssOn()}">${ssOn()?'Activadas':'Desactivadas'}</button></div>`;
  if(!ED);else if(ED.inicio&&!ED.fin)h+=`<div class="row" style="margin-top:12px;justify-content:space-between"><span class="clock" id="eClock">${mmss((Date.now()-ED.inicio)/1000)}</span><span class="mut">desde las ${esc(new Date(ED.inicio).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))}</span></div>`;
  else if(!ED.inicio)h+='<button id="eStart" style="margin-top:10px;width:100%">Iniciar cronómetro ahora</button>';
@@ -282,39 +323,63 @@ $('#eHead').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='eGo')newDraft(f,id,true);else if(b.id==='eLog')newDraft(f,id,false);else if(b.id==='eStart'&&ED){ED.inicio=Date.now();saveDraft();renderEnt()}};
 $('#eHead').oninput=e=>{const t=e.target;if(t.id!=='eSue'&&t.id!=='eEne')return;const f=ED?ED.fecha:(S._ef||TODAY),k=t.id==='eSue'?'sueno':'energia';S.dias[f]={...dayDoc(f),[k]:num(t.value),fecha:f};queue('dias/'+f,S.dias[f])};
 $('#eHead').onchange=e=>{const t=e.target;if(t.id==='eF'&&t.value){S._ef=t.value;S._ed=null;S._msg='';renderEnt()}else if(t.id==='eSue'||t.id==='eEne')renderEnt()};
-$('#eList').oninput=e=>{const t=e.target;if(!ED)return;if(t.dataset.k){ED.ej[+t.dataset.i].sets[+t.dataset.j][t.dataset.k]=num(t.value);saveDraft();return}if(t.dataset.com!=null){ED.ej[+t.dataset.com].com=t.value;saveDraft()}};
+$('#eList').oninput=e=>{const t=e.target;if(!ED)return;if(t.dataset.k){ED.ej[+t.dataset.i].sets[+t.dataset.j][t.dataset.k]=num(t.value);saveDraft();if(S._miss&&t.value!==''){S._miss.delete(`${t.dataset.i}:${t.dataset.j}:${t.dataset.k}`);t.classList.remove('miss');refreshWarn()}return}if(t.dataset.com!=null){ED.ej[+t.dataset.com].com=t.value;saveDraft()}};
 $('#eList').onchange=e=>{const t=e.target;if(ED&&t.dataset.mol!=null){ED.ej[+t.dataset.mol].mol=t.checked;saveDraft()}};
-$('#eList').onclick=e=>{if(!ED)return;const ok=e.target.closest('[data-ok]');
+$('#eList').onclick=e=>{if(!ED)return;const nrb=e.target.closest('[data-nr]');
+ if(nrb){const[i,j]=nrb.dataset.nr.split(':').map(Number),s=ED.ej[i].sets[j];s.skip=!s.skip;if(s.skip)s.done=false;if(S._miss)['kg','r','rpe'].forEach(k=>S._miss.delete(`${i}:${j}:${k}`));saveDraft();renderList();refreshWarn();return}
+ const ok=e.target.closest('[data-ok]');
  if(ok){const[i,j]=ok.dataset.ok.split(':').map(Number),x=ED.ej[i],s=x.sets[j];s.done=!s.done;
-  if(s.done){if(s.k==='top'&&s.kg)x.sets.forEach(z=>{if(z.k==='bo'&&!z.done)z.kg=rnd(s.kg*.9,stepOf(x))});const pj=ssPartner(i);if(pj>i){stopRest();S._toast=`Superserie: ahora ${ED.ej[pj].n}`}else startRest(x.rest||(x.t==='top'?180:90))}
+  if(s.done){if(s.k==='top'&&s.kg)x.sets.forEach(z=>{if(z.k==='bo'&&!z.done&&!z.skip)z.kg=boKg(x,s.kg)});const pj=ssPartner(i);if(pj>i){stopRest();S._toast=`Superserie: ahora ${ED.ej[pj].n}`}else startRest(x.rest||(x.t==='top'?180:90))}
   saveDraft();renderList();if(S._toast){toast(S._toast);S._toast=null}return}
  const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,x=ED.ej[i],a=b.dataset.a;if(!x)return;
- if(a==='add'){const l=x.sets[x.sets.length-1]||{};x.sets.push({k:l.k==='top'?'bo':(l.k||''),kg:l.k==='top'&&l.kg?rnd(l.kg*.9,stepOf(x)):(l.kg??null),r:null,rpe:null,done:false})}
+ if(a==='add'){const l=x.sets[x.sets.length-1]||{};x.sets.push({k:l.k==='top'?'bo':(l.k||''),kg:l.k==='top'&&l.kg?boKg(x,l.kg):(l.kg??null),r:null,rpe:null,done:false})}
  else if(a==='del'){if(x.sets.length>1)x.sets.pop()}
  else if(a==='swap'){swapI=swapI===i?-1:i}
- else if(a==='swok'){const v=(($('#swN')||{}).value||'').trim();if(v){x.com=(x.com?x.com+' · ':'')+`Cambio: ${x.n} → ${v}`;x.n=v;const g=sugFor(x,ED.fecha);x.sets.forEach(s=>{if(!s.done)s.kg=x.t==='top'?(s.k==='top'?(g.top??null):(g.top?rnd(g.top*.9,stepOf(x)):null)):(g.kg??null)})}swapI=-1}
+ else if(a==='swok'){const v=(($('#swN')||{}).value||'').trim();if(v){x.com=(x.com?x.com+' · ':'')+`Cambio: ${x.n} → ${v}`;x.n=v;const g=sugFor(x,ED.fecha);x.sets.forEach(s=>{if(!s.done)s.kg=x.t==='top'?(s.k==='top'?(g.top??null):(g.top!=null?boKg(x,g.top):null)):(g.kg??null)})}swapI=-1}
  else if(a==='up'&&i>0){[ED.ej[i-1],ED.ej[i]]=[ED.ej[i],ED.ej[i-1]]}
  else if(a==='dn'&&i<ED.ej.length-1){[ED.ej[i+1],ED.ej[i]]=[ED.ej[i],ED.ej[i+1]]}
  else if(a==='rm'){ED.ej.splice(i,1)}
+ else if(a==='omit'){x.skip=!x.skip}
+ if(['up','dn','rm','omit','add','del'].includes(a))S._miss=null;
  else if(a==='rm15'||a==='rp15'){x.rest=Math.max(15,Math.min(600,(x.rest||90)+(a==='rp15'?15:-15)))}
- saveDraft();renderList();if(a==='swap'&&swapI===i)setTimeout(()=>{const s=$('#swN');if(s)s.focus()},0)};
+ saveDraft();renderList();refreshWarn();if(a==='swap'&&swapI===i)setTimeout(()=>{const s=$('#swN');if(s)s.focus()},0)};
 $('#eR').oninput=e=>{if(ED){ED.rpe=num(e.target.value);saveDraft()}};$('#eN').oninput=e=>{if(ED){ED.notas=e.target.value;saveDraft()}};
 $('#nxAdd').onclick=()=>{if(!ED)return;const n=$('#nxN').value.trim();if(!n)return;const x=$('#nxT').value==='top'?{n,t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:180,g:''}:{n,t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90,g:''};ED.ej.push(mkEx(x,ED.fecha));$('#nxN').value='';saveDraft();renderList()};
 $('#tplSave').onclick=()=>{if(!ED)return;const T=JSON.parse(JSON.stringify(tpl())),d=T.dias.find(x=>x.id===ED.dia);if(!d){$('#tplMsg').textContent='Esta sesión no tiene plantilla.';return}
- d.ej=ED.ej.map(x=>{const o={...x};delete o.sets;delete o.com;delete o.mol;if(o.t==='top')o.bo=Math.max(1,x.sets.filter(s=>s.k==='bo').length);else o.s=x.sets.length;return o});TPL=T;queue('programa/main',T);$('#tplMsg').textContent=`Plantilla de ${d.n} actualizada.`};
+ d.ej=ED.ej.filter(x=>!x.skip).map(x=>{const o={...x};delete o.sets;delete o.com;delete o.mol;delete o.skip;if(o.t==='top')o.bo=Math.max(1,x.sets.filter(s=>s.k==='bo').length);else o.s=x.sets.length;return o});
+ const err=validProg(T);if(err){$('#tplMsg').textContent='No se guardó la plantilla: '+err;return}
+ setProg(T,`plantilla de ${d.n} guardada desde una sesión`).then(()=>{$('#tplMsg').textContent=`Plantilla de ${d.n} actualizada. La anterior quedó en Programas anteriores.`;if(S.tab==='progreso')renderProg()})};
 $('#eDiscard').onclick=()=>{const b=$('#eDiscard');if(!discArm){discArm=true;b.textContent='Toca otra vez para descartar';setTimeout(()=>{discArm=false;b.textContent='Descartar borrador'},4000);return}
- discArm=false;b.textContent='Descartar borrador';ED=null;edLocal();queue('borrador/actual',{activo:false});stopRest();renderEnt()};
-$('#eFin').onclick=()=>{if(!ED)return;
- const ej=ED.ej.map(x=>({n:x.n,g:x.g||'',t:x.t,s:x.sets.filter(s=>s.kg!=null||s.r!=null).map(s=>({kg:s.kg??0,r:s.r??0,...(s.rpe!=null?{rpe:s.rpe}:{}),...(s.k?{k:s.k}:{})})),...(x.com?{com:x.com}:{}),...(x.mol?{mol:true}:{})})).filter(x=>x.s.length);
+ discArm=false;b.textContent='Descartar borrador';S._miss=null;$('#eWarn').hidden=true;ED=null;edLocal();queue('borrador/actual',{activo:false});stopRest();renderEnt()};
+function missing(){const out=[];if(!ED)return out;ED.ej.forEach((x,i)=>{if(x.skip)return;let bo=0;x.sets.forEach((s,j)=>{const lab=s.k==='top'?'top set':s.k==='bo'?'back-off '+(++bo):'serie '+(j+1);if(s.skip)return;[['kg','carga (kg)'],['r','repeticiones'],['rpe','RPE']].forEach(([k,l])=>{if(s[k]==null)out.push({i,j,k,txt:`${x.n} · ${lab} · ${l}`})})})});return out}
+let finArm=false;
+function refreshWarn(){const w=$('#eWarn');if(!w||w.hidden)return;const m=missing();
+ if(!m.length){w.className='alert ok';w.innerHTML='<b>Todo completo.</b> Ya puedes terminar la sesión.';S._miss=null;return}
+ S._miss=new Set(m.map(o=>`${o.i}:${o.j}:${o.k}`));w.className='alert';
+ w.innerHTML=`<b>Faltan ${m.length} dato${m.length>1?'s':''}.</b> Toca cada uno para completarlo. Si no hiciste una serie, toca su número para marcarla como no realizada; si no hiciste un ejercicio, usa «Omitir ejercicio». La carga 0 kg es válida (peso corporal).<ul>${m.map(o=>`<li><button class="lnk" data-go="${o.i}:${o.j}:${o.k}">${esc(o.txt)}</button></li>`).join('')}</ul><button id="eForce" style="width:100%">Terminar igual con campos vacíos</button>`;finArm=false}
+$('#eWarn').onclick=e=>{const g=e.target.closest('[data-go]');
+ if(g){const[i,j,k]=g.dataset.go.split(':');const el=document.querySelector(`#eList input[data-i="${i}"][data-j="${j}"][data-k="${k}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.focus({preventScroll:true}),400)}return}
+ if(e.target.id==='eForce'){const b=e.target;if(!finArm){finArm=true;b.classList.add('pri');b.textContent='Confirma: guardar con campos vacíos';setTimeout(()=>{finArm=false;const x=$('#eForce');if(x){x.classList.remove('pri');x.textContent='Terminar igual con campos vacíos'}},5000);return}
+  finArm=false;saveSession()}};
+$('#eFin').onclick=()=>{if(!ED)return;const m=missing();
+ if(m.length){const w=$('#eWarn');w.hidden=false;refreshWarn();renderList();w.scrollIntoView({block:'center',behavior:'smooth'});return}
+ saveSession()};
+function saveSession(){if(!ED)return;const omit=[],ej=[];
+ ED.ej.forEach(x=>{const om=()=>omit.push({n:x.n,...(x.com?{com:x.com}:{})});if(x.skip){om();return}
+  const sets=x.sets.filter(s=>!s.skip&&!(s.kg==null&&s.r==null&&s.rpe==null)).map(s=>({kg:s.kg??null,r:s.r??null,...(s.rpe!=null?{rpe:s.rpe}:{}),...(s.k?{k:s.k}:{})}));
+  const nr=x.sets.filter(s=>s.skip).length;
+  if(!sets.length){om();return}
+  ej.push({n:x.n,g:x.g||'',t:x.t,s:sets,...(nr?{nr}:{}),...(x.com?{com:x.com}:{}),...(x.mol?{mol:true}:{})})});
  if(!ej.length){$('#eMsg').textContent='Anota al menos una serie antes de guardar.';return}
  const fin=ED.fin||Date.now(),dur=ED.inicio?Math.round((fin-ED.inicio)/60000):null;
- const doc={fecha:ED.fecha,dia:ED.dia,nombre:ED.nombre,semana:progWeek(ED.fecha),plan:'v1',ej,rpe:ED.rpe??null,notas:ED.notas||'',inicio:ED.inicio||null,fin:ED.inicio?fin:null,dur};
+ const doc={fecha:ED.fecha,dia:ED.dia,nombre:ED.nombre,semana:progWeek(ED.fecha),plan:'v1',ej,...(omit.length?{omit}:{}),rpe:ED.rpe??null,notas:ED.notas||'',inicio:ED.inicio||null,fin:ED.inicio?fin:null,dur};
  S.ses[ED.fecha]=doc;queue('sesiones/'+ED.fecha,doc);
  const dd=dayDoc(ED.fecha);if(dd.tipo==='descanso'){S.dias[ED.fecha]={...dd,tipo:'entreno',fecha:ED.fecha};queue('dias/'+ED.fecha,S.dias[ED.fecha])}
- S._msg=`Sesión guardada${dur?` (${dur} min)`:''}. El día quedó como día de entreno.`;ED=null;edLocal();queue('borrador/actual',{activo:false});stopRest();S._ef=null;S._ed=null;$('#eMsg').textContent='';renderEnt();scrollTo({top:0,behavior:'smooth'})};
+ S._msg=`Sesión guardada${dur?` (${dur} min)`:''}. El día quedó como día de entreno.`;ED=null;edLocal();queue('borrador/actual',{activo:false});stopRest();S._ef=null;S._ed=null;S._miss=null;finArm=false;$('#eWarn').hidden=true;$('#eMsg').textContent='';renderEnt();scrollTo({top:0,behavior:'smooth'})}
 $('#eHist').onclick=e=>{const b=e.target.closest('[data-edit]');if(!b)return;const s=S.ses[b.dataset.edit];if(!s)return;const d=tDay(s.dia);
- ED={fecha:s.fecha,dia:s.dia,nombre:s.nombre||dayName(s.dia),inicio:s.inicio||null,fin:s.fin||null,ej:(s.ej||[]).map(e=>{const base=(d&&d.ej.find(x=>x.n===e.n))||{t:e.t||'acc',s:(e.s||[]).length,lo:8,hi:12,rpe:8,rest:90,g:e.g||''};return{...base,n:e.n,sets:(e.s||[]).map(z=>({k:z.k||'',kg:z.kg,r:z.r,rpe:z.rpe??null,done:true})),com:e.com||'',mol:!!e.mol}}),rpe:s.rpe??null,notas:s.notas||''};
- S._msg='';saveDraft();renderEnt();scrollTo({top:0,behavior:'smooth'})};
+ ED={fecha:s.fecha,dia:s.dia,nombre:s.nombre||dayName(s.dia),inicio:s.inicio||null,fin:s.fin||null,ej:(s.ej||[]).map(e=>{const base=(d&&d.ej.find(x=>x.n===e.n))||{t:e.t||'acc',s:(e.s||[]).length,lo:8,hi:12,rpe:8,rest:90,g:e.g||''};return{...base,n:e.n,sets:(e.s||[]).map(z=>({k:z.k||'',kg:z.kg??null,r:z.r??null,rpe:z.rpe??null,done:true})),com:e.com||'',mol:!!e.mol}}),rpe:s.rpe??null,notas:s.notas||''};
+ (s.omit||[]).forEach(o=>{const b=(d&&d.ej.find(x=>x.n===o.n))||{t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90};ED.ej.push({...b,n:o.n,sets:[{k:'',kg:null,r:null,rpe:null,done:false}],com:o.com||'',mol:false,skip:true})});
+ S._miss=null;$('#eWarn').hidden=true;S._msg='';saveDraft();renderEnt();scrollTo({top:0,behavior:'smooth'})};
 
 // ---------- PROGRESO ----------
 function weekStats(){const keys=[...Object.keys(S.dias),...Object.keys(S.ses),...Object.keys(S.med),TODAY];let w0=keys.map(monday).sort()[0];const out=[];
@@ -376,6 +441,7 @@ function renderProg(){const c=cfg(),ml=medList(),ws=weekStats(),sl=sesList();
  $('#wk').innerHTML=`<thead><tr><th>Semana</th><th>Ses.</th><th>Proteína</th><th>PC/día</th><th>Pasos</th><th>Sueño</th><th>Energía</th><th>Cintura</th>${c.pesa?'<th>Peso</th>':''}</tr></thead><tbody>${ws.slice().reverse().map(w=>`<tr><td>${esc(dshort(ms(w.w)))}</td><td>${w.ses}</td><td>${w.logged?`${w.prot}/${w.logged}`:'—'}</td><td>${fmt(w.pc)}</td><td>${w.pasos!=null?Math.round(w.pasos).toLocaleString('es-CL'):'—'}</td><td>${fmt(w.sueno)}</td><td>${fmt(w.ene)}</td><td>${fmt(w.cin)}</td>${c.pesa?`<td>${fmt(w.peso)}</td>`:''}</tr>`).join('')}</tbody>`;
  if(!$('#mF').value)$('#mF').value=TODAY;['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>{const lmk=lastMed(k);$('#m_'+k).placeholder=lmk?`última: ${fmt(lmk[k])}`:''});
  if(document.activeElement!==$('#cH'))$('#cH').value=c.altura;if(document.activeElement!==$('#cW'))$('#cW').value=c.pesoRef;$('#cP').checked=!!c.pesa;
+ renderBk();
  $('#ver').textContent=`Versión ${VER} · ${Store.ok?'almacenamiento del teléfono activo':'almacenamiento limitado: exporta respaldos seguido'}`;
 }
 $('#mSave').onclick=()=>{const f=$('#mF').value||TODAY,o={fecha:f,...(S.med[f]||{})};let any=false;['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>{const v=num($('#m_'+k).value);if(v!=null){o[k]=v;any=true}});
@@ -383,23 +449,71 @@ $('#mSave').onclick=()=>{const f=$('#mF').value||TODAY,o={fecha:f,...(S.med[f]||
 $('#cSave').onclick=()=>{S.cfg={...cfg(),altura:num($('#cH').value)||174.5,pesoRef:num($('#cW').value)||88,pesa:$('#cP').checked};queue('config/main',S.cfg);$('#cMsg').textContent='Ajustes guardados.';renderProg()};
 
 // ---------- respaldo: exportar / importar ----------
-function buildExport(){const all=Store.all(),o={app:'entreno',v:1,version:VER,exportado:new Date().toISOString(),dias:{},sesiones:{},medidas:{},config:all['config/main']||{},coach:all['coach/notas']||null,programa:all['programa/main']||null,borrador:ED};
+function buildExport(){const all=Store.all(),o={app:'entreno',v:1,version:VER,exportado:new Date().toISOString(),dias:{},sesiones:{},medidas:{},config:all['config/main']||{},coach:all['coach/notas']||null,programa:JSON.parse(JSON.stringify(tpl())),borrador:ED};
  Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')o.dias[id]=v;else if(c==='sesiones')o.sesiones[id]=v;else if(c==='medidas')o.medidas[id]=v});return o}
 async function exportData(){const name=`recomp-${iso(new Date())}.json`,txt=JSON.stringify(buildExport(),null,1),blob=new Blob([txt],{type:'application/json'});
  const done=how=>{lsSet('entreno-lastexp',Date.now());$('#bkMsg').textContent=how;renderProg()};
  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo de Recomp'});done('Respaldo compartido. Si lo mandaste a Claude, escríbele que es tu check-in.');return}}catch(e){if(e&&e.name==='AbortError')return}
  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);done(`Archivo ${name} guardado en Descargas. Adjúntalo en el check-in.`)}catch(e){$('#bkMsg').textContent='No se pudo exportar en este navegador.'}}
-async function importData(file){let o;try{o=JSON.parse(await file.text())}catch(e){$('#bkMsg').textContent='El archivo no es un JSON válido.';return}
- if(!o||typeof o!=='object'){$('#bkMsg').textContent='Archivo no reconocido.';return}
- let n={d:0,s:0,m:0},extra=[];const jobs=[];
- const col=(src,pre,key,obj)=>{if(src&&typeof src==='object')Object.entries(src).forEach(([id,v])=>{if(v&&typeof v==='object'){obj[id]=v;jobs.push(Store.put(pre+'/'+id,v));n[key]++}})};
- col(o.dias,'dias','d',S.dias);col(o.sesiones,'sesiones','s',S.ses);col(o.medidas,'medidas','m',S.med);
- if(o.config&&typeof o.config==='object'&&Object.keys(o.config).length){S.cfg={...S.cfg,...o.config};jobs.push(Store.put('config/main',S.cfg));extra.push('ajustes')}
- if(o.coach&&Array.isArray(o.coach.items)){S.coach=o.coach;jobs.push(Store.put('coach/notas',o.coach));extra.push('notas del coach')}
- if(o.programa&&Array.isArray(o.programa.dias)){TPL=o.programa;jobs.push(Store.put('programa/main',o.programa));extra.push('programa')}
- if(!n.d&&!n.s&&!n.m&&!extra.length){$('#bkMsg').textContent='El archivo no trae datos de la app.';return}
+function ask(t,html,okTx){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=t;$('#dlgB').innerHTML=html;$('#dlgOk').textContent=okTx||'Aceptar';$('#dlgNo').hidden=okTx===false;
+ const done=v=>{try{d.close()}catch(_){}res(v)};$('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};
+ if(d.showModal)d.showModal();else res(window.confirm(t))})}
+function dlFile(name,obj){const blob=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
+ try{o=JSON.parse(await file.text())}catch(e){msg('No se importó nada: el archivo no es un JSON válido.');return}
+ if(!o||typeof o!=='object'||Array.isArray(o)){msg('No se importó nada: archivo no reconocido.');return}
+ // validación previa: si algo falla, no se guarda nada
+ const hasProg=o.programa!=null;
+ if(hasProg){if(typeof o.programa==='object')migProg(o.programa);const err=validProg(o.programa);if(err){msg('No se importó nada. Programa inválido: '+err);return}}
+ const hasCoach=o.coach!=null;
+ if(hasCoach&&!(typeof o.coach==='object'&&Array.isArray(o.coach.items)&&o.coach.items.every(i=>i&&typeof i==='object'))){msg('No se importó nada. "coach" inválido: debe traer "items" como lista de objetos.');return}
+ const cols={dias:{},sesiones:{},medidas:{}},ST={dias:S.dias,sesiones:S.ses,medidas:S.med},sum={};
+ for(const c of Object.keys(cols)){const src=o[c];if(src&&typeof src==='object')Object.entries(src).forEach(([id,v])=>{if(v&&typeof v==='object'){if(c==='sesiones')migSes(v);cols[c][id]=v}});
+  const ids=Object.keys(cols[c]);sum[c]={nuevos:ids.filter(id=>!(id in ST[c])).length,reemp:ids.filter(id=>id in ST[c]&&JSON.stringify(ST[c][id])!==JSON.stringify(cols[c][id])).length,iguales:ids.filter(id=>id in ST[c]&&JSON.stringify(ST[c][id])===JSON.stringify(cols[c][id])).length}}
+ const hasCfg=o.config&&typeof o.config==='object'&&!Array.isArray(o.config)&&Object.keys(o.config).length;
+ const progSame=hasProg&&JSON.stringify(o.programa)===JSON.stringify(tpl());
+ const anyRec=Object.values(cols).some(x=>Object.keys(x).length);
+ if(!anyRec&&!hasCfg&&!hasCoach&&!hasProg){msg('No se importó nada: el archivo no trae datos de Recomp.');return}
+ // avisos
+ const warn=[];if(o.app!=='entreno')warn.push(o.app==null?'El archivo no indica de qué app es (falta "app": "entreno"). Revisa que sea de Recomp.':`El archivo dice ser de otra app ("${esc(String(o.app))}"), no de Recomp.`);
+ const maxOf=obj=>Object.keys(obj).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop()||null;
+ // solo cuentan días con registros reales (no los días planificados a futuro sin datos)
+ const conDatos=obj=>Object.fromEntries(Object.entries(obj).filter(([,v])=>v&&((v.items||[]).length||['peso','pasos','sueno','energia','hambre'].some(k=>v[k]!=null))));
+ const fMax=[maxOf(conDatos(cols.dias)),maxOf(cols.sesiones),maxOf(cols.medidas)].filter(Boolean).sort().pop(),pMax=[maxOf(conDatos(S.dias)),maxOf(S.ses),maxOf(S.med)].filter(Boolean).sort().pop();
+ if(fMax&&pMax&&fMax<pMax)warn.push(`El archivo tiene datos hasta el ${esc(dlabel(fMax))}, pero el teléfono ya tiene datos hasta el ${esc(dlabel(pMax))}. Parece un respaldo más antiguo: si reemplaza fechas, perderás lo que cambiaste después.`);
+ const L={dias:['día','días'],sesiones:['sesión','sesiones'],medidas:['medida','medidas']},rep=[],add=[];
+ for(const c of Object.keys(cols)){if(sum[c].reemp)rep.push(plural(sum[c].reemp,...L[c]));if(sum[c].nuevos)add.push(plural(sum[c].nuevos,...L[c]))}
+ if(hasCoach)rep.push('notas del coach');if(hasProg&&!progSame)rep.push('programa (el actual queda en Programas anteriores)');
+ const cfgTx=hasCfg?`ajustes: ${Object.keys(o.config).map(esc).join(', ')}`:'';
+ let html='';if(warn.length)html+=warn.map(w=>`<div class="alert">${w}</div>`).join('');
+ html+=`<p><b>Se reemplazará:</b> ${rep.length?esc(rep.join(', ')):'nada'}.</p>`;
+ if(add.length)html+=`<p><b>Se agregará:</b> ${esc(add.join(', '))}.</p>`;
+ if(cfgTx)html+=`<p><b>Se actualizarán</b> ${cfgTx}.</p>`;
+ const same=Object.values(sum).reduce((a,x)=>a+x.iguales,0)+(progSame?1:0);if(same)html+=`<p class="mut">${same} registro${same>1?'s':''} ya está${same>1?'n':''} igual en el teléfono y no cambia${same>1?'n':''}.</p>`;
+ html+='<p class="mut">Lo que no viene en el archivo no se toca. Antes de importar se guarda un respaldo automático del estado actual (Progreso → Respaldos automáticos).</p>';
+ if(!(await ask('¿Importar este archivo?',html,'Importar'))){msg('Importación cancelada. No se cambió nada.');return}
+ // respaldo automático
+ const st=stampNow(),bk=buildExport();const okBk=await Store.put('respaldo/'+st,bk);
+ if(!okBk){dlFile(`recomp-respaldo-${st.replace(/:/g,'')}.json`,bk)}
+ for(const r of autoBk().slice(5))await Store.del(r.k);
+ const jobs=[];
+ Object.entries(cols.dias).forEach(([id,v])=>{S.dias[id]=v;jobs.push(Store.put('dias/'+id,v))});
+ Object.entries(cols.sesiones).forEach(([id,v])=>{S.ses[id]=v;jobs.push(Store.put('sesiones/'+id,v))});
+ Object.entries(cols.medidas).forEach(([id,v])=>{S.med[id]=v;jobs.push(Store.put('medidas/'+id,v))});
+ if(hasCfg){S.cfg={...S.cfg,...o.config};jobs.push(Store.put('config/main',S.cfg))}
+ if(hasCoach){S.coach=o.coach;jobs.push(Store.put('coach/notas',o.coach))}
+ if(hasProg&&!progSame)jobs.push(setProg(o.programa,'importado desde archivo'));
  const ok=(await Promise.all(jobs)).every(Boolean);
- $('#bkMsg').textContent=`${ok?'Importado':'Importado con advertencias'}: ${n.d} días, ${n.s} sesiones, ${n.m} medidas${extra.length?', '+extra.join(', '):''}.`;render()}
+ msg(`${ok?'Importado':'Importado con advertencias'}. Reemplazado: ${rep.join(', ')||'nada'}${add.length?`. Agregado: ${add.join(', ')}`:''}${cfgTx?`. Actualizado: ${cfgTx}`:''}.${okBk?' Respaldo previo guardado.':' No se pudo guardar el respaldo interno: se descargó a tu teléfono.'}`);render()}
+function renderBk(){const bl=autoBk(),ph=progHist();
+ $('#bkList').innerHTML=bl.length?bl.map(b=>`<div class="it"><div class="grow"><span>${esc(dlabel(b.f.slice(0,10)))} · ${esc(b.f.slice(11,16))}</span><span class="mut">${Object.keys(b.v.sesiones||{}).length} sesiones · ${Object.keys(b.v.dias||{}).length} días</span></div><button class="mini-b" data-bkdl="${esc(b.k)}">Descargar</button></div>`).join(''):'<p class="mut">Aún no hay. Se crea uno cada vez que importas un archivo.</p>';
+ $('#bkN').textContent=bl.length;$('#phN').textContent=ph.length;
+ $('#phList').innerHTML=ph.length?ph.map(h=>`<div class="it"><div class="grow"><span>${esc(dlabel(h.f.slice(0,10)))} · ${esc(h.f.slice(11,16))}</span><span class="mut">${esc(h.v.motivo||'')} · ${(h.v.programa&&h.v.programa.dias||[]).map(d=>esc(d.n)).join(', ')}</span></div><button class="mini-b" data-phr="${esc(h.k)}">Restaurar</button></div>`).join(''):'<p class="mut">Aún no hay. Cada vez que cambia el programa, el anterior se guarda aquí.</p>'}
+$('#bkC').addEventListener('click',async e=>{const d=e.target.closest('[data-bkdl]');if(d){const b=autoBk().find(x=>x.k===d.dataset.bkdl);if(b)dlFile(`recomp-respaldo-${b.f.replace(/:/g,'')}.json`,b.v);return}
+ const r=e.target.closest('[data-phr]');if(r){const h=progHist().find(x=>x.k===r.dataset.phr);if(!h||!h.v.programa)return;const p=JSON.parse(JSON.stringify(h.v.programa));migProg(p);const err=validProg(p);if(err){$('#bkMsg').textContent='No se puede restaurar: '+err;return}
+  if(!(await ask('¿Restaurar este programa?',`<p>Vuelves al programa guardado el ${esc(dlabel(h.f.slice(0,10)))} a las ${esc(h.f.slice(11,16))}. El programa actual se guarda en el historial, así que puedes deshacerlo.</p><p class="mut">No cambia tu historial de sesiones ni una sesión en curso.</p>`,'Restaurar')))return;
+  await setProg(p,'reemplazado al restaurar uno anterior');$('#bkMsg').textContent='Programa restaurado.';render()}});
 $('#bkExp').onclick=exportData;$('#bkImpB').onclick=()=>$('#bkImp').click();
 $('#bkImp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importData(f);e.target.value=''};
 
@@ -415,7 +529,12 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
  if(iso(new Date())!==TODAY&&!entFocus()){location.reload();return}
  if(restIv)tickRest();if(S.tab==='entreno'){const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)}wakeSync()});
 addEventListener('online',()=>st('En el teléfono ✓'));addEventListener('offline',()=>st('Sin señal · todo se guarda igual'));
-(async()=>{const all=await Store.init();apply(all);loaded=true;st(navigator.onLine?'En el teléfono ✓':'Sin señal · todo se guarda igual');show();resumeRest()})();
+async function migrate(){const m=Store.all()['meta/mig']||{};if(m.lat)return;
+ for(const [id,v] of Object.entries(S.ses)){if(migSes(v))await Store.put('sesiones/'+id,v)}
+ if(TPL&&migProg(TPL))await Store.put('programa/main',TPL);
+ if(ED&&Array.isArray(ED.ej)){let ch=false;ED.ej.forEach(e=>{if(e.n===LAT){e.n=latName(ED.dia);ch=true}});if(ch)saveDraft()}
+ await Store.put('meta/mig',{...m,lat:true})}
+(async()=>{const all=await Store.init();apply(all);await migrate();loaded=true;st(navigator.onLine?'En el teléfono ✓':'Sin señal · todo se guarda igual');show();resumeRest()})();
 
 // ---------- app instalable y actualizaciones ----------
 if('serviceWorker' in navigator){
