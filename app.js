@@ -1,5 +1,5 @@
 {
-const VER='1.4.0';
+const VER='1.4.1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -174,17 +174,11 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Encogimientos',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:75,g:'Trapecio',nota:'Barra o mancuernas, con straps'},
   {n:'Elevaciones laterales (pierna)',t:'acc',cal1:true,s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
   {n:'Gemelos',t:'acc',cal1:true,s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos'},
-  {n:'Rueda abdominal o plancha con carga',t:'acc',s:2,lo:8,hi:15,rpe:8,rest:60,g:'Core'}]},
- {id:'X',n:'Cierre 70s · Día 4',min:120,ej:[
-  {n:'Peso muerto',t:'acc',s:5,lo:8,hi:8,rpe:8,rest:240,g:'Isquios',hold:true,nota:'Empieza con 2 RIR; sube solo si la espalda responde'},
-  {n:'Peso muerto rumano',t:'acc',s:4,lo:8,hi:8,rpe:7.5,rest:150,g:'Isquios'},
-  {n:'Remo con mancuerna con pecho apoyado',t:'acc',s:4,lo:10,hi:12,rpe:8,rest:90,g:'Espalda',nota:'En vez de remo con barra (sin good morning hoy)'},
-  {n:'Curl femoral sentado',t:'acc',s:4,lo:10,hi:12,rpe:8,rest:90,g:'Isquios',nota:'RPE ≤ 8 · atento al isquio izquierdo'},
-  {n:'Elevación de piernas',t:'acc',s:4,lo:12,hi:15,rpe:8,rest:60,g:'Core'}]}
+  {n:'Rueda abdominal o plancha con carga',t:'acc',s:2,lo:8,hi:15,rpe:8,rest:60,g:'Core'}]}
 ]};
 const MAIN=['Sentadilla','Press de banca','Peso muerto','Press militar'];
 // ---- programa: validación, historial, migraciones ----
-const IDS=['A','B','C','D','X'];
+const IDS=['A','B','C','D'];
 function validProg(p){
  if(!p||typeof p!=='object'||Array.isArray(p))return 'el programa no es un objeto.';
  if(p.inicio!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(String(p.inicio)))return '"inicio" debe tener formato AAAA-MM-DD.';
@@ -192,7 +186,7 @@ function validProg(p){
  const seen=new Set();
  for(let di=0;di<p.dias.length;di++){const d=p.dias[di],w=`día ${di+1}${d&&d.id?` (${d.id})`:''}`;
   if(!d||typeof d!=='object')return `${w}: no es un objeto.`;
-  if(!IDS.includes(d.id))return `${w}: "id" debe ser A, B, C, D o X.`;
+  if(!IDS.includes(d.id))return `${w}: "id" debe ser A, B, C o D.`;
   if(seen.has(d.id))return `${w}: el id ${d.id} está repetido.`;seen.add(d.id);
   if(typeof d.n!=='string'||!d.n.trim())return `${w}: falta el nombre ("n").`;
   if(!Array.isArray(d.ej)||!d.ej.length)return `${w}: no trae ejercicios ("ej").`;
@@ -215,7 +209,7 @@ function validProg(p){
 const LAT='Elevaciones laterales';
 const latName=dia=>['B','D','X',2,4].includes(dia)?LAT+' (pierna)':LAT+' (torso)';
 function migSes(s){let ch=false;(s&&s.ej||[]).forEach(e=>{if(e.n===LAT){e.n=latName(s.dia);ch=true}});(s&&s.omit||[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(s.dia);ch=true}});return ch}
-function migProg(p){let ch=false;(p&&Array.isArray(p.dias)?p.dias:[]).forEach(d=>(d&&Array.isArray(d.ej)?d.ej:[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(d.id);ch=true}}));return ch}
+function migProg(p){let ch=false;if(p&&Array.isArray(p.dias)&&p.dias.some(d=>d&&d.id==='X')){p.dias=p.dias.filter(d=>!(d&&d.id==='X'));ch=true}(p&&Array.isArray(p.dias)?p.dias:[]).forEach(d=>(d&&Array.isArray(d.ej)?d.ej:[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(d.id);ch=true}}));return ch}
 const stampNow=()=>{const d=new Date();return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
 function progHist(){return Object.entries(Store.all()).filter(([k])=>k.startsWith('programa/hist/')).map(([k,v])=>({k,f:k.slice(14),v})).sort((a,b)=>a.f<b.f?1:-1)}
 function autoBk(){return Object.entries(Store.all()).filter(([k])=>k.startsWith('respaldo/')).map(([k,v])=>({k,f:k.slice(9),v})).sort((a,b)=>a.f<b.f?1:-1)}
@@ -225,6 +219,7 @@ async function setProg(p,motivo){const prev=JSON.parse(JSON.stringify(tpl()));
  for(const h of progHist().slice(10))await Store.del(h.k);
  TPL=p;const ok2=await Store.put('programa/main',p);return ok1&&ok2}
 const bpOf=x=>x.bopct!=null?x.bopct:10;
+async function setProgSilent(p){await Store.put('programa/main',p)}
 // ---- calentamiento: aproximaciones ----
 const BIG3=['Sentadilla','Peso muerto','Press de banca'];
 function calScheme(x){if(x.t==='top'){if(Array.isArray(x.cal))return x.cal;return BIG3.includes(x.n)?[{p:.4,r:8},{p:.6,r:5},{p:.75,r:3},{p:.875,r:1}]:[{p:.5,r:5},{p:.7,r:3},{p:.85,r:1}]}return x.cal1===true?[{p:.6,r:8}]:[]}
@@ -246,7 +241,7 @@ const ssPartner=i=>{const x=ED.ej[i];if(!x||!x.ss||!ssOn())return -1;const j=ED.
 const restTx=s=>s>=60?`${Math.floor(s/60)}:${pad(s%60)}`:`${s} s`;
 const tDay=id=>tpl().dias.find(d=>d.id===id);
 const progWeek=f=>Math.max(1,Math.floor((ms(monday(f))-ms(monday(tpl().inicio||'2026-12-07')))/6048e5)+1);
-function sugDay(f){const s=S.ses[f];if(s&&typeof s.dia==='string')return s.dia;const closed=sesList().some(x=>x.dia==='X'||(x.dia===4&&x.fecha>='2026-12-06'));if(!closed&&f<'2026-12-15')return 'X';if(parse(f).getDay()===2)return 'A';const w0=monday(f),done=new Set(sesList().filter(x=>x.fecha>=w0&&x.fecha<f).map(x=>x.dia));return ['A','B','C','D'].find(i=>!done.has(i))||'A'}
+function sugDay(f){const s=S.ses[f];if(s&&typeof s.dia==='string')return s.dia;if(parse(f).getDay()===2)return 'A';const w0=monday(f),done=new Set(sesList().filter(x=>x.fecha>=w0&&x.fecha<f).map(x=>x.dia));return ['A','B','C','D'].find(i=>!done.has(i))||'A'}
 const dayName=id=>tDay(id)?.n||String(id);
 const sesName=s=>s.nombre||(typeof s.dia==='number'?`70's · S${s.semana} D${s.dia} ${PROG[s.dia]?.t||''}`:dayName(s.dia));
 const rnd=(x,st)=>Math.max(0,Math.round(x/st)*st);
@@ -561,11 +556,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
  if(iso(new Date())!==TODAY&&!entFocus()){location.reload();return}
  if(restIv)tickRest();if(S.tab==='entreno'){const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)}wakeSync()});
 addEventListener('online',()=>st('En el teléfono ✓'));addEventListener('offline',()=>st('Sin señal · todo se guarda igual'));
-async function migrate(){const m=Store.all()['meta/mig']||{};if(m.lat)return;
+async function migrate(){const m=Store.all()['meta/mig']||{};
+ if(m.lat&&!m.sinX){if(TPL&&migProg(TPL)){await setProgSilent(TPL)}await Store.put('meta/mig',{...m,sinX:true});return}
+ if(m.lat)return;
  for(const [id,v] of Object.entries(S.ses)){if(migSes(v))await Store.put('sesiones/'+id,v)}
  if(TPL&&migProg(TPL))await Store.put('programa/main',TPL);
  if(ED&&Array.isArray(ED.ej)){let ch=false;ED.ej.forEach(e=>{if(e.n===LAT){e.n=latName(ED.dia);ch=true}});if(ch)saveDraft()}
- await Store.put('meta/mig',{...m,lat:true})}
+ await Store.put('meta/mig',{...m,lat:true,sinX:true})}
 (async()=>{const all=await Store.init();apply(all);await migrate();loaded=true;st(navigator.onLine?'En el teléfono ✓':'Sin señal · todo se guarda igual');show();resumeRest()})();
 
 // ---------- app instalable y actualizaciones ----------
