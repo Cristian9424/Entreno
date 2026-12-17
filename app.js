@@ -1,5 +1,5 @@
 {
-const VER='1.5.1';
+const VER='1.6.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -41,7 +41,8 @@ let stT=null;
 function queue(path,data){Store.put(path,data).then(ok=>{st(ok?'Guardado ✓':'⚠ Revisa el almacenamiento');clearTimeout(stT);stT=setTimeout(()=>st(navigator.onLine?'En el teléfono ✓':'Sin señal · guardado ✓'),2500)})}
 
 // ---------- cálculo ----------
-const defTipo=d=>{const w=parse(d).getDay();return [5,0].includes(w)?'entreno':[2,4].includes(w)?'corto':'descanso'};
+// calendario fijo desde 17-12-2026: mar = corto (Torso A); vie, sáb, dom = entreno; lun, mié, jue = descanso
+const defTipo=d=>{const w=parse(d).getDay();return [5,6,0].includes(w)?'entreno':w===2?'corto':'descanso'};
 const dayDoc=d=>S.dias[d]||{tipo:defTipo(d),oficina:false,items:[],aj:{pc:0,pg:0}};
 function saveDay(patch){const d=S.day;S.dias[d]={...dayDoc(d),...patch,fecha:d};queue('dias/'+d,S.dias[d]);renderHoy()}
 const tot=dd=>(dd.items||[]).reduce((t,i)=>({pp:t.pp+(+i.pp||0),pc:t.pc+(+i.pc||0),pg:t.pg+(+i.pg||0)}),{pp:0,pc:0,pg:0});
@@ -81,7 +82,7 @@ function renderHoy(){
  const omit=dd.omit||[],after=ml.slice(last+1),rest=after.filter(m=>!omit.includes(m)),rem={pp:b.pp-t.pp,pc:b.pc-t.pc,pg:b.pg-t.pg};
  let h='<h2>Qué comer con lo que te queda</h2>';
  if(rem.pp<=.24&&rem.pc<=.24&&rem.pg<=.24)h+='<p>Presupuesto del día completo. Si tienes hambre, usa verduras libres para darle volumen al plato.</p>';
- else{const fp=FB[pref.p]||FB.pollo,fc=FB[pref.c]||FB.arroz,snack=m=>/Colación|Media/.test(m),wd=parse(d).getDay(),hora=dd.hora||(dd.tipo==='entreno'||dd.tipo==='corto'?({0:'11:30',1:'19:00',2:'19:30',3:'19:00',4:'18:30',5:'17:30',6:'11:30'})[wd]:null),hr=hora?(+hora.slice(0,2))+(+hora.slice(3,5))/60:null,
+ else{const fp=FB[pref.p]||FB.pollo,fc=FB[pref.c]||FB.arroz,snack=m=>/Colación|Media/.test(m),wd=parse(d).getDay(),hora=dd.hora||(dd.tipo==='entreno'||dd.tipo==='corto'?({0:'11:30',2:'19:30',5:'18:00',6:'11:30'})[wd]??null:null),hr=hora?(+hora.slice(0,2))+(+hora.slice(3,5))/60:null,
   TM={'Desayuno':dd.oficina?6.75:8.5,'Media mañana':10.5,'Almuerzo':13.75,'Colación':17,'Colación 17:00':17,'Cena':20.75},tm=m=>TM[m]??12,
   postM=hr==null?null:rest.filter(x=>tm(x)>=hr).sort((a,b)=>tm(a)-tm(b))[0],
   tag=m=>hr==null?'':(tm(m)<=hr-.5&&tm(m)>=hr-3.5)?'pre':m===postM?'post':'',
@@ -131,7 +132,7 @@ $('#rec').onclick=e=>{const b=e.target.closest('[data-rec]');if(!b)return;const 
 $('#items').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const dd=dayDoc(S.day);saveDay({items:(dd.items||[]).filter((_,i)=>i!==+b.dataset.del)})};
 $('#sug').onclick=e=>{const b=e.target.closest('[data-om]');if(!b)return;const dd=dayDoc(S.day),o=new Set(dd.omit||[]),m=b.dataset.om;o.has(m)?o.delete(m):o.add(m);const after=meals(dd).filter(x=>!(dd.items||[]).some(i=>i.m===x));if(after.every(x=>o.has(x)))return;saveDay({omit:[...o]})};
 $('#sug').onchange=e=>{if(e.target.id==='sP')pref.p=e.target.value;if(e.target.id==='sC')pref.c=e.target.value;lsSet('recomp-pref',pref);renderHoy()};
-$('#tE').onclick=()=>saveDay({tipo:'entreno'});$('#tC').onclick=()=>saveDay({tipo:'corto'});$('#tD').onclick=()=>saveDay({tipo:'descanso'});
+$('#tE').onclick=()=>saveDay({tipo:'entreno',tipoManual:true});$('#tC').onclick=()=>saveDay({tipo:'corto',tipoManual:true});$('#tD').onclick=()=>saveDay({tipo:'descanso',tipoManual:true});
 $('#ofi').onchange=e=>saveDay({oficina:e.target.checked});$('#hor').onchange=e=>saveDay({hora:e.target.value||null});$('#ped').onchange=e=>saveDay({pedido:e.target.checked});$('#cre').onchange=e=>saveDay({creatina:e.target.checked});
 const ajSet=()=>saveDay({aj:{pc:num($('#ajc').value)||0,pg:num($('#ajg').value)||0}});$('#ajc').oninput=ajSet;$('#ajg').oninput=ajSet;
 $('#pas').oninput=e=>saveDay({pasos:num(e.target.value)});$('#sue').oninput=e=>saveDay({sueno:num(e.target.value)});$('#pes').oninput=e=>saveDay({peso:num(e.target.value)});$('#not').oninput=e=>saveDay({notas:e.target.value});
@@ -148,14 +149,15 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Curl con barra',t:'acc',cal1:true,s:3,lo:8,hi:12,rpe:9,rest:90,g:'Bíceps',ss:'a'},
   {n:'Press francés',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:90,g:'Tríceps',ss:'a',nota:'Baja la barra detrás de la cabeza (no a la frente) para estirar más la cabeza larga'},
   {n:'Dominadas (opcional, en casa)',t:'acc',s:2,lo:6,hi:12,rpe:8,rest:120,g:'Espalda',nota:'En casa, si te da el tiempo · agarre prono, peso corporal'}]},
- {id:'B',n:'Pierna A',min:75,calMin:8,calNota:'Bici 3 min + movilidad de cadera y tobillo, sentadilla goblet 1×8',ej:[
-  {n:'Sentadilla',t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:210,g:'Cuádriceps',nota:'Barra media'},
-  {n:'Prensa',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Cuádriceps'},
+ {id:'B',n:'Pierna B',min:90,calMin:8,calNota:'Bici 3 min + movilidad de cadera, puente de glúteo 1×10, bisagra de cadera con palo 1×10',ej:[
+  {n:'Peso muerto',t:'top',r:5,rpe:8,bo:2,bor:'5–6',boMax:3,rest:240,g:'Isquios',nota:'Convencional · nunca sobre RPE 8,5'},
+  {n:'Hack squat',t:'acc',s:3,lo:8,hi:10,rpe:8,rest:150,g:'Cuádriceps'},
+  {n:'Sentadilla búlgara',t:'acc',s:2,lo:8,hi:10,rpe:8,rest:90,g:'Cuádriceps',nota:'Repeticiones por pierna'},
   {n:'Curl femoral sentado',t:'acc',cal1:true,s:3,lo:8,hi:12,rpe:8,rest:90,g:'Isquios',nota:'RPE ≤ 8 · atento al isquio izquierdo'},
-  {n:'Extensión de cuádriceps',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:75,g:'Cuádriceps'},
+  {n:'Encogimientos',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:75,g:'Trapecio',nota:'Barra o mancuernas, con straps'},
   {n:'Elevaciones laterales (pierna)',t:'acc',cal1:true,s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
-  {n:'Gemelos',t:'acc',cal1:true,s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos',nota:'Pausa de 1–2 s abajo'},
-  {n:'Hiperextensiones (banco romano)',t:'acc',s:2,lo:10,hi:15,rpe:6.5,rest:75,g:'Espalda baja',nota:'Columna neutra, movimiento desde la cadera · RPE 6–7, nunca al fallo · carga con disco o mancuerna solo si sobran 4+ reps'}]},
+  {n:'Gemelos',t:'acc',cal1:true,s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos'},
+  {n:'Rueda abdominal o plancha con carga',t:'acc',s:2,lo:8,hi:15,rpe:8,rest:60,g:'Core'}]},
  {id:'C',n:'Torso B',min:90,calMin:6,calNota:'Bici o remo 3 min + movilidad de hombros, rotación externa con banda, colgarse de la barra 20 s',ej:[
   {n:'Press militar',t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:180,g:'Hombro',fino:true,nota:'Sentado con respaldo · lleva discos fraccionales'},
   {n:'Press de banca con pausa',t:'acc',cal1:true,s:3,lo:6,hi:8,rpe:8,rest:150,g:'Pecho',nota:'Pausa de 1 s en el pecho'},
@@ -166,15 +168,14 @@ const TPL_DEF={inicio:'2026-12-07',dias:[
   {n:'Curl bayesiano en polea',t:'acc',s:3,lo:8,hi:12,rpe:9,rest:60,g:'Bíceps',ss:'b',nota:'De espaldas a la polea, brazo hacia atrás (bicep estirado) · misma estación que el tríceps'},
   {n:'Extensión de tríceps en polea sobre la cabeza',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:60,g:'Tríceps',ss:'b'},
   {n:'Deltoide posterior',t:'acc',s:2,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide posterior'}]},
- {id:'D',n:'Pierna B',min:90,calMin:8,calNota:'Bici 3 min + movilidad de cadera, puente de glúteo 1×10, bisagra de cadera con palo 1×10',ej:[
-  {n:'Peso muerto',t:'top',r:5,rpe:8,bo:2,bor:'5–6',boMax:3,rest:240,g:'Isquios',nota:'Convencional · nunca sobre RPE 8,5'},
-  {n:'Hack squat',t:'acc',s:3,lo:8,hi:10,rpe:8,rest:150,g:'Cuádriceps'},
-  {n:'Sentadilla búlgara',t:'acc',s:2,lo:8,hi:10,rpe:8,rest:90,g:'Cuádriceps',nota:'Repeticiones por pierna'},
+ {id:'D',n:'Pierna A',min:75,calMin:8,calNota:'Bici 3 min + movilidad de cadera y tobillo, sentadilla goblet 1×8',ej:[
+  {n:'Sentadilla',t:'top',r:5,rpe:8,bo:2,bor:'6–8',boMax:4,rest:210,g:'Cuádriceps',nota:'Barra media'},
+  {n:'Prensa',t:'acc',s:3,lo:8,hi:12,rpe:8,rest:120,g:'Cuádriceps'},
   {n:'Curl femoral sentado',t:'acc',cal1:true,s:3,lo:8,hi:12,rpe:8,rest:90,g:'Isquios',nota:'RPE ≤ 8 · atento al isquio izquierdo'},
-  {n:'Encogimientos',t:'acc',s:3,lo:10,hi:15,rpe:8.5,rest:75,g:'Trapecio',nota:'Barra o mancuernas, con straps'},
+  {n:'Extensión de cuádriceps',t:'acc',s:3,lo:10,hi:15,rpe:9,rest:75,g:'Cuádriceps'},
   {n:'Elevaciones laterales (pierna)',t:'acc',cal1:true,s:3,lo:12,hi:20,rpe:9,rest:60,g:'Deltoide lateral',fino:true},
-  {n:'Gemelos',t:'acc',cal1:true,s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos'},
-  {n:'Rueda abdominal o plancha con carga',t:'acc',s:2,lo:8,hi:15,rpe:8,rest:60,g:'Core'}]}
+  {n:'Gemelos',t:'acc',cal1:true,s:3,lo:10,hi:15,rpe:9,rest:60,g:'Gemelos',nota:'Pausa de 1–2 s abajo'},
+  {n:'Hiperextensiones (banco romano)',t:'acc',s:2,lo:10,hi:15,rpe:6.5,rest:75,g:'Espalda baja',nota:'Columna neutra, movimiento desde la cadera · RPE 6–7, nunca al fallo · carga con disco o mancuerna solo si sobran 4+ reps'}]}
 ]};
 const MAIN=['Sentadilla','Press de banca','Peso muerto','Press militar'];
 // ---- programa: validación, historial, migraciones ----
@@ -208,7 +209,8 @@ function validProg(p){
  return null}
 const LAT='Elevaciones laterales';
 const latName=dia=>['B','D','X',2,4].includes(dia)?LAT+' (pierna)':LAT+' (torso)';
-function migSes(s){let ch=false;(s&&s.ej||[]).forEach(e=>{if(e.n===LAT){e.n=latName(s.dia);ch=true}});(s&&s.omit||[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(s.dia);ch=true}});return ch}
+function migBD(s){if(!s||s.diaV1||!(s.fecha<'2026-12-17')||(s.dia!=='B'&&s.dia!=='D'))return false;s.diaV1=s.dia;s.dia=s.dia==='B'?'D':'B';return true}
+function migSes(s){let ch=migBD(s);(s&&s.ej||[]).forEach(e=>{if(e.n===LAT){e.n=latName(s.dia);ch=true}});(s&&s.omit||[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(s.dia);ch=true}});return ch}
 function migProg(p){let ch=false;if(p&&Array.isArray(p.dias)&&p.dias.some(d=>d&&d.id==='X')){p.dias=p.dias.filter(d=>!(d&&d.id==='X'));ch=true}(p&&Array.isArray(p.dias)?p.dias:[]).forEach(d=>(d&&Array.isArray(d.ej)?d.ej:[]).forEach(e=>{if(e&&e.n===LAT){e.n=latName(d.id);ch=true}}));return ch}
 const stampNow=()=>{const d=new Date();return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
 function progHist(){return Object.entries(Store.all()).filter(([k])=>k.startsWith('programa/hist/')).map(([k,v])=>({k,f:k.slice(14),v})).sort((a,b)=>a.f<b.f?1:-1)}
@@ -241,7 +243,9 @@ const ssPartner=i=>{const x=ED.ej[i];if(!x||!x.ss||!ssOn())return -1;const j=ED.
 const restTx=s=>s>=60?`${Math.floor(s/60)}:${pad(s%60)}`:`${s} s`;
 const tDay=id=>tpl().dias.find(d=>d.id===id);
 const progWeek=f=>Math.max(1,Math.floor((ms(monday(f))-ms(monday(tpl().inicio||'2026-12-07')))/6048e5)+1);
-function sugDay(f){const s=S.ses[f];if(s&&typeof s.dia==='string')return s.dia;if(parse(f).getDay()===2)return 'A';const w0=monday(f),done=new Set(sesList().filter(x=>x.fecha>=w0&&x.fecha<f).map(x=>x.dia));return ['A','B','C','D'].find(i=>!done.has(i))||'A'}
+// calendario fijo: mar → A, vie → B, sáb → C, dom → D; si ya se hizo o es lun/mié/jue → primer día A–D pendiente de la semana
+const DIA_SEM={2:'A',5:'B',6:'C',0:'D'};
+function sugDay(f){const s=S.ses[f];if(s&&typeof s.dia==='string')return s.dia;const w0=monday(f),done=new Set(sesList().filter(x=>x.fecha>=w0&&x.fecha<f).map(x=>x.dia)),m=DIA_SEM[parse(f).getDay()];if(m&&!done.has(m))return m;return ['A','B','C','D'].find(i=>!done.has(i))||'A'}
 const dayName=id=>tDay(id)?.n||String(id);
 const sesName=s=>s.nombre||(typeof s.dia==='number'?`70's · S${s.semana} D${s.dia} ${PROG[s.dia]?.t||''}`:dayName(s.dia));
 const rnd=(x,st)=>Math.max(0,Math.round(x/st)*st);
@@ -422,8 +426,8 @@ function saveSession(){if(!ED)return;const omit=[],ej=[];
  const durTrab=dur!=null?Math.max(0,dur-(durCal||0)-(durAprox||0)):null;
  const doc={fecha:ED.fecha,dia:ED.dia,nombre:ED.nombre,semana:progWeek(ED.fecha),plan:'v1',ej,...(omit.length?{omit}:{}),rpe:ED.rpe??null,notas:ED.notas||'',inicio:ED.inicio||null,fin:ED.inicio?fin:null,dur,durCal,durAprox,inicioTrabajo};
  S.ses[ED.fecha]=doc;queue('sesiones/'+ED.fecha,doc);
- const dd=dayDoc(ED.fecha);if(dd.tipo==='descanso'){S.dias[ED.fecha]={...dd,tipo:'entreno',fecha:ED.fecha};queue('dias/'+ED.fecha,S.dias[ED.fecha])}
- S._msg=`Sesión guardada${dur?` (${dur} min${durCal!=null||durAprox!=null?`: calentamiento ${durCal??0} · aproximaciones ${durAprox??0} · trabajo efectivo ${durTrab}`:''})`:''}. El día quedó como día de entreno.`;ED=null;edLocal();queue('borrador/actual',{activo:false});stopRest();S._ef=null;S._ed=null;S._miss=null;finArm=false;$('#eWarn').hidden=true;$('#eMsg').textContent='';renderEnt();scrollTo({top:0,behavior:'smooth'})}
+ const dd=dayDoc(ED.fecha),nt=ED.dia==='A'?'corto':'entreno';let tipoMsg='';if(dd.tipo==='descanso'&&!dd.tipoManual&&ED.fecha>='2026-12-17'){S.dias[ED.fecha]={...dd,tipo:nt,fecha:ED.fecha};queue('dias/'+ED.fecha,S.dias[ED.fecha]);tipoMsg=` El día quedó como ${nt==='corto'?'entreno corto':'día de entreno'}.`}
+ S._msg=`Sesión guardada${dur?` (${dur} min${durCal!=null||durAprox!=null?`: calentamiento ${durCal??0} · aproximaciones ${durAprox??0} · trabajo efectivo ${durTrab}`:''})`:''}.${tipoMsg}`;ED=null;edLocal();queue('borrador/actual',{activo:false});stopRest();S._ef=null;S._ed=null;S._miss=null;finArm=false;$('#eWarn').hidden=true;$('#eMsg').textContent='';renderEnt();scrollTo({top:0,behavior:'smooth'})}
 $('#eHist').onclick=e=>{const b=e.target.closest('[data-edit]');if(!b)return;const s=S.ses[b.dataset.edit];if(!s)return;const d=tDay(s.dia);
  ED={fecha:s.fecha,dia:s.dia,nombre:s.nombre||dayName(s.dia),inicio:s.inicio||null,fin:s.fin||null,ej:(s.ej||[]).map(e=>{const base=(d&&d.ej.find(x=>x.n===e.n))||{t:e.t||'acc',s:(e.s||[]).length,lo:8,hi:12,rpe:8,rest:90,g:e.g||''};return{...base,n:e.n,sets:(e.s||[]).map(z=>({k:z.k||'',kg:z.kg??null,r:z.r??null,rpe:z.rpe??null,done:true})),com:e.com||'',mol:!!e.mol}}),rpe:s.rpe??null,notas:s.notas||'',fase:'trabajo',prevT:{durCal:s.durCal??null,durAprox:s.durAprox??null,inicioTrabajo:s.inicioTrabajo??null}};
  (s.omit||[]).forEach(o=>{const b=(d&&d.ej.find(x=>x.n===o.n))||{t:'acc',s:3,lo:8,hi:12,rpe:8,rest:90};ED.ej.push({...b,n:o.n,sets:[{k:'',kg:null,r:null,rpe:null,done:false}],com:o.com||'',mol:false,skip:true})});
@@ -578,6 +582,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
  if(restIv)tickRest();if(S.tab==='entreno'){const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)}wakeSync()});
 addEventListener('online',()=>st('En el teléfono ✓'));addEventListener('offline',()=>st('Sin señal · todo se guarda igual'));
 async function migrate(){const m=Store.all()['meta/mig']||{};
+ if(!m.bd){for(const [id,v] of Object.entries(S.ses)){if(migBD(v))await Store.put('sesiones/'+id,v)}await Store.put('meta/mig',{...m,bd:true});m.bd=true}
  if(m.lat&&!m.sinX){if(TPL&&migProg(TPL)){await setProgSilent(TPL)}await Store.put('meta/mig',{...m,sinX:true});return}
  if(m.lat)return;
  for(const [id,v] of Object.entries(S.ses)){if(migSes(v))await Store.put('sesiones/'+id,v)}
