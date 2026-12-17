@@ -1,5 +1,5 @@
 {
-const VER='1.4.3';
+const VER='1.5.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -251,15 +251,29 @@ function histEx(name,before){const out=[];sesList().filter(s=>s.fecha<before).re
 const exE1=e=>{const t=(e.s||[]).filter(z=>z.k==='top');const l=t.length?t:(e.s||[]);return Math.max(0,...l.map(e1))};
 function ready(f){const d=S.dias[f]||{};return{low:(d.sueno!=null&&d.sueno<6)||(d.energia!=null&&d.energia<=2),d}}
 function sugFor(x,f){const h=histEx(x.n,f),last=h[0],rd=ready(f),o={};
- if(last){const b=last.s.reduce((a,c)=>e1(c)>e1(a)?c:a,last.s[0]);o.prev=`${fmt(b.kg)} kg × ${fmt(b.r,0)}${b.rpe?' @'+fmt(b.rpe):''} (${dshort(ms(last.fecha))})`}
+ if(last){const b=last.s.reduce((a,c)=>e1(c)>e1(a)?c:a,last.s[0]);o.prev=`${fmt(b.kg,2)} kg × ${fmt(b.r,0)}${b.rpe?' @'+fmt(b.rpe):''} (${dshort(ms(last.fecha))})`}
  if(x.kg!=null){const fx='Carga fijada en el programa (descarga o retorno).';o.fixed=true;if(x.t==='top'){o.top=x.kg;o.rpe=x.rpe;o.bo=x.bo||2;o.why=fx;if(last)o.e1=exE1(last)}else{o.kg=x.kg;o.why=fx}return o}
  if(!last)return o;
- if(x.t==='top'){const E=exE1(last),rpe=rd.low?Math.min(7,x.rpe):x.rpe;o.e1=E;o.top=rnd(.975*E/(1+(x.r+10-rpe)/30),stepOf(x));o.rpe=rpe;
-  const L=h.slice(0,3).map(exE1),boL=(last.s||[]).filter(z=>z.k==='bo').length||x.bo||2;let n=boL,why='Mantén los back-offs de la última vez.';
-  if(L.length>=2&&L[0]>=L[1]*1.005){n=Math.min(x.boMax||4,boL+1);why=n>boL?'Tu 1RM estimado subió: suma 1 back-off.':'Ya estás en el máximo de back-offs.'}
-  else if(L.length>=2&&L[0]<L[1]*.98){n=Math.max(1,boL-1);why='Tu 1RM estimado bajó: 1 back-off menos y prioriza la técnica.'}
-  if(rd.low){n=Math.max(1,boL-1);why='Recuperación baja: top set a RPE 7 y 1 back-off menos.'}
-  o.bo=n;o.why=why;return o}
+ if(x.t==='top'){const st=stepOf(x),topZ=e=>e.s.find(q=>q.k==='top'&&q.kg!=null&&+q.r>0),topE=e=>{const z=topZ(e);return z?e1(z):0};
+  // solo sesiones del mismo ejercicio con top set (k:"top"); no 70's ni series acc
+  const tops=h.filter(e=>topZ(e)),lt=tops[0];let motivo;o.rpe=x.rpe;
+  if(lt){const ts=topZ(lt),kg=+ts.kg,rp=ts.rpe!=null?+ts.rpe:null,down=()=>{const v=rnd(kg*.975,st);return v<kg?v:Math.max(0,kg-st)};let top,acc;
+   if(+ts.r<x.r){top=down();acc=`−2,5 % (hiciste ${fmt(ts.r,0)} de ${x.r} reps)`}
+   else if(rp==null){top=kg;acc='repetir carga (sin RPE registrado)'}
+   else if(rp<=x.rpe){top=kg+st;acc=`+${fmt(st,2)} kg`}
+   else if(rp<=x.rpe+.5){top=kg;acc='repetir carga'}
+   else{top=down();acc='−2,5 %'}
+   if(rd.low&&top>kg){top=kg;acc='repetir carga (hoy no subas: recuperación baja)'}
+   o.top=top;o.e1=topE(lt);motivo=`Última: ${fmt(kg,2)}×${fmt(ts.r,0)}${rp!=null?' @'+fmt(rp):''} → ${acc}`}
+  else{const E=exE1(last),rpe=rd.low?Math.min(7,x.rpe):x.rpe;o.e1=E;o.rpe=rpe;o.top=rnd(.975*E/(1+(x.r+10-rpe)/30),st);
+   motivo=`Sin top set previo: desde tu 1RM estimado (${fmt(E,0)} kg) → ${x.r} reps @${fmt(rpe)}`}
+  let n,why;
+  if(tops.length>=2){const L=tops.slice(0,2).map(topE),boL=lt.s.filter(z=>z.k==='bo').length||x.bo||2;n=boL;why='los mismos de la última vez';
+   if(L[0]>=L[1]*1.005){n=Math.min(x.boMax||4,boL+1);why=n>boL?'el 1RM del top set subió, suma 1':'ya estás en el máximo'}
+   else if(L[0]<L[1]*.98){n=Math.max(1,boL-1);why='el 1RM del top set bajó, 1 menos y prioriza la técnica'}}
+  else{n=x.bo||2;why='sin top sets previos para comparar, los del programa'}
+  if(rd.low){n=Math.max(1,n-1);why='recuperación baja, 1 menos'}
+  o.bo=n;o.motivo=motivo;o.why=`Back-offs: ${why}.`;return o}
  const kg=Math.max(0,...last.s.map(z=>+z.kg||0)),allTop=last.s.every(z=>+z.r>=x.hi),rOk=Math.max(0,...last.s.map(z=>+z.rpe||0))<=x.rpe+.5,low=last.s.some(z=>+z.r<x.lo);
  const st=x.fino?1:(kg>=40?2.5:2);
  if(x.hold){o.kg=kg;o.why='Mismo peso que la última vez: hoy se cuida la espalda.'}
@@ -281,7 +295,7 @@ function deloadCheck(){let down=0;MAIN.forEach(n=>{const h=histEx(n,'9999-12-31'
 function exCard(x,i,f,live){const g=sugFor(x,f),dis=live?'':' disabled';
  const tgt=x.t==='top'?`top set 1 × ${x.r} @RPE ${fmt(g.rpe||x.rpe)} · back-offs de ${esc(x.bor||'6–8')} reps con −${fmt(bpOf(x))} %`:`${x.sets.length} × ${x.lo}–${x.hi} @RPE ${fmt(x.rpe)}`;
  const nca=x.sets?x.sets.filter(z=>z.k==='cal').length:0;const tgt2=nca?` · ${nca} aproximaci${nca>1?'ones':'ón'} antes (sin RPE, no cuentan)`:'';
- let sug;if(x.t==='top'&&g.top!=null)sug=`Sugerido: <b>${fmt(g.top)} kg</b> top · <b>${fmt(boKg(x,g.top))} kg</b> × ${g.bo} back-offs${g.e1?` · 1RM est. ${fmt(g.e1,0)} kg`:''}. ${esc(g.why)}`;
+ let sug;if(x.t==='top'&&g.top!=null)sug=`Sugerido: <b>${fmt(g.top,2)} kg</b> top · <b>${fmt(boKg(x,g.top),2)} kg</b> × ${g.bo} back-offs${g.e1?` · 1RM est. ${fmt(g.e1,0)} kg`:''}. ${esc(g.why)}`;
  else if(g.kg!=null)sug=`Sugerido: <b>${fmt(g.kg)} kg</b>. ${esc(g.why)}`;
  else sug='Sin historial: elige una carga para el RPE objetivo y la próxima vez te sugiero.';
  let bo=0,ca=0,nn=0;const miss=S._miss||new Set();const rows=x.sets.map((s,j)=>{if(s.k==='cal'){const lab='A'+(++ca),d3=live?'':' disabled';return `<span class="sl cal" title="Aproximación">${lab}</span><input type="number" inputmode="decimal" step="0.25" class="cal" data-i="${i}" data-j="${j}" data-k="kg" value="${s.kg??''}" aria-label="${esc(x.n)} aproximación ${ca} kg"${d3}><input type="number" inputmode="numeric" step="1" class="cal" data-i="${i}" data-j="${j}" data-k="r" value="${s.r??''}" aria-label="${esc(x.n)} aproximación ${ca} reps"${d3}><span class="calp">${s.p!=null?Math.round(s.p*1000)/10+' %':'aprox.'}</span><button class="ok cal" data-ok="${i}:${j}" aria-pressed="${!!s.done}" aria-label="Aproximación hecha"${d3}>✓</button>`}
@@ -290,7 +304,7 @@ function exCard(x,i,f,live){const g=sugFor(x,f),dis=live?'':' disabled';
  const allDone=x.sets.some(s=>s.k!=='cal')&&x.sets.every(s=>s.k==='cal'||s.done||s.skip);
  if(live&&x.skip)return `<div class="ex omit"><div class="exh"><h3>${esc(x.n)}</h3><span class="tag">Omitido</span></div><div class="info">No se guarda ni cuenta para tu historial ni para las sugerencias.</div><div class="tools"><button data-a="omit" data-i="${i}">Retomar ejercicio</button></div><div class="row" style="margin-top:8px"><input class="grow" data-com="${i}" placeholder="Motivo (opcional): sin máquina, molestia…" value="${esc(x.com||'')}"></div></div>`;
  return `<div class="ex${allDone?' done':''}"><div class="exh"><h3>${esc(x.n)}</h3><span>${x.t==='top'?'<span class="tag top">Básico</span> ':''}${x.ss&&(!ED||ssOn())?`<span class="tag ss">Superserie ${esc(String(x.ss).toUpperCase())}</span> `:''}${x.g?`<span class="tag">${esc(x.g)}</span>`:''}</span></div>`
- +(x.nota?`<div class="info">${esc(x.nota)}</div>`:'')+`<div class="info">Objetivo: ${tgt}${tgt2}</div><div class="info">${sug}</div>`+(g.prev?`<div class="info">Anterior: ${esc(g.prev)}</div>`:'')
+ +(x.nota?`<div class="info">${esc(x.nota)}</div>`:'')+`<div class="info">Objetivo: ${tgt}${tgt2}</div><div class="info">${sug}</div>${live!==null&&g.motivo?`<div class="info"><b>${esc(g.motivo)}</b></div>`:''}`+(g.prev?`<div class="info">Anterior: ${esc(g.prev)}</div>`:'')
  +`<div class="sg"><span>Serie</span><span>kg</span><span>Reps</span><span>RPE</span><span></span>${rows}</div>`
  +(live?`<div class="row" style="margin-top:10px"><span class="mut grow">Descanso${x.ss&&ssOn()?' después del par':''}: <b class="num" style="color:var(--ink)">${restTx(x.rest||90)}</b></span><button data-a="rm15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos menos de descanso">−15 s</button><button data-a="rp15" data-i="${i}" style="min-height:38px;padding:4px 10px" aria-label="15 segundos más de descanso">+15 s</button></div><div class="tools"><button data-a="add" data-i="${i}">+ serie</button><button data-a="del" data-i="${i}">− serie</button><button data-a="swap" data-i="${i}">Cambiar</button><button data-a="up" data-i="${i}" aria-label="Subir">↑</button><button data-a="dn" data-i="${i}" aria-label="Bajar">↓</button><button data-a="omit" data-i="${i}">Omitir ejercicio</button><button data-a="rm" data-i="${i}">Quitar</button></div>`
  +(swapI===i?`<div class="row" style="margin-top:8px"><input class="grow" id="swN" list="exNames" placeholder="Nuevo ejercicio"><button data-a="swok" data-i="${i}">OK</button></div>`:'')
