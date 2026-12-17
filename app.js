@@ -1,5 +1,5 @@
 {
-const VER='1.5.0';
+const VER='1.5.1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -276,6 +276,13 @@ function sugFor(x,f){const h=histEx(x.n,f),last=h[0],rd=ready(f),o={};
   o.bo=n;o.motivo=motivo;o.why=`Back-offs: ${why}.`;return o}
  const kg=Math.max(0,...last.s.map(z=>+z.kg||0)),allTop=last.s.every(z=>+z.r>=x.hi),rOk=Math.max(0,...last.s.map(z=>+z.rpe||0))<=x.rpe+.5,low=last.s.some(z=>+z.r<x.lo);
  const st=x.fino?1:(kg>=40?2.5:2);
+ // bajada: 2 últimas sesiones con la misma carga y, en ambas, ≥1 serie efectiva bajo el piso del rango con RPE ≥ 9,5
+ const h2=h.slice(0,2),lk=e=>Math.max(0,...e.s.map(z=>+z.kg||0)),bad=e=>e.s.filter(z=>z.r!=null&&+z.r<x.lo&&z.rpe!=null&&+z.rpe>=9.5);
+ if(!x.hold&&h2.length===2&&lk(h2[0])===lk(h2[1])&&bad(h2[0]).length&&bad(h2[1]).length){
+  const rp=[...bad(h2[0]),...bad(h2[1])].map(z=>+z.rpe),r1=Math.min(...rp),r2=Math.max(...rp),base=`2 sesiones bajo ${x.lo} reps @${r1===r2?fmt(r1):fmt(r1)+'–'+fmt(r2)}`;
+  if(kg===0){o.kg=0;o.motivo='2 sesiones bajo el rango: considera asistencia o una serie menos';o.why=`Peso corporal: no se baja la carga (${base}).`}
+  else{let nk=rnd(kg*.95,st);if(nk>=kg)nk=Math.max(0,kg-st);o.kg=nk;o.motivo=`${base} → −${fmt(kg-nk,2)} kg`;o.why=`Baja a ${fmt(nk,2)} kg; desde ahí sigue la doble progresión.`}
+  if(rd.low)o.why+=' Hoy deja 1 repetición más en reserva.';return o}
  if(x.hold){o.kg=kg;o.why='Mismo peso que la última vez: hoy se cuida la espalda.'}
  else if(allTop&&rOk){o.kg=rnd(kg+st,x.fino?.5:1.25);o.why=`Completaste ${x.hi} en todas: sube a ${fmt(o.kg)} kg.`}
  else if(low){o.kg=kg;o.why=`Mismo peso; busca llegar a ${x.lo} en todas las series.`}
