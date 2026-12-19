@@ -1,5 +1,5 @@
 {
-const VER='1.6.1';
+const VER='1.7.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -46,7 +46,19 @@ const defTipo=d=>{const w=parse(d).getDay();return [5,6,0].includes(w)?'entreno'
 const dayDoc=d=>S.dias[d]||{tipo:defTipo(d),oficina:false,items:[],aj:{pc:0,pg:0}};
 function saveDay(patch){const d=S.day;S.dias[d]={...dayDoc(d),...patch,fecha:d};queue('dias/'+d,S.dias[d]);renderHoy()}
 const tot=dd=>(dd.items||[]).reduce((t,i)=>({pp:t.pp+(+i.pp||0),pc:t.pc+(+i.pc||0),pg:t.pg+(+i.pg||0)}),{pp:0,pc:0,pg:0});
-const bud=dd=>{const b={pp:6.5,pc:dd.tipo==='entreno'?10:dd.tipo==='corto'?9:7,pg:6};const a=dd.aj||{};return{pp:b.pp,pc:b.pc+(+a.pc||0),pg:b.pg+(+a.pg||0)}};
+// presupuesto por tipo de día, con fecha de vigencia (cada día usa el tramo vigente en su fecha)
+const PRES_DEF=[
+ {desde:'2000-01-01',entreno:{pp:6.5,pc:10,pg:6},corto:{pp:6.5,pc:9,pg:6},descanso:{pp:6.5,pc:7,pg:6}},
+ {desde:'2026-12-19',entreno:{pp:6.5,pc:11,pg:6},corto:{pp:6.5,pc:10,pg:6},descanso:{pp:6.5,pc:7,pg:6}}];
+const presList=()=>Array.isArray(S.cfg&&S.cfg.pres)&&S.cfg.pres.length?S.cfg.pres:PRES_DEF;
+const presFor=f=>presList().filter(p=>p&&p.desde<=f).sort((a,b)=>a.desde<b.desde?-1:1).pop()||PRES_DEF[0];
+const TK=dd=>dd.tipo==='entreno'?'entreno':dd.tipo==='corto'?'corto':'descanso';
+const bud=(dd,f)=>{const p=presFor(f||dd.fecha||TODAY),k=TK(dd),b=p[k]||PRES_DEF[0][k],a=dd.aj||{};return{pp:+b.pp,pc:+b.pc+(+a.pc||0),pg:+b.pg+(+a.pg||0)}};
+function validPres(l){const D=/^\d{4}-\d{2}-\d{2}$/,nm=v=>typeof v==='number'&&isFinite(v)&&v>=0;
+ if(!Array.isArray(l)||!l.length)return '"config.pres" debe ser una lista con al menos un tramo.';
+ for(const [i,p] of l.entries()){if(!p||typeof p!=='object'||!D.test(String(p.desde)))return `tramo ${i+1}: "desde" debe ser AAAA-MM-DD.`;
+  for(const k of ['entreno','corto','descanso']){const b=p[k];if(!b||!['pp','pc','pg'].every(m=>nm(b[m])))return `tramo ${i+1} (${p.desde}): "${k}" necesita pp, pc y pg numéricos ≥ 0.`}}
+ return null}
 const meals=dd=>dd.oficina?['Desayuno','Media mañana','Almuerzo','Colación 17:00','Cena']:['Desayuno','Almuerzo','Colación','Cena'];
 const portions=(f,q)=>{const k=q/f.b;return{pp:r2(f.pp*k),pc:r2(f.pc*k),pg:r2(f.pg*k)}};
 const ptxt=o=>[['pp','PP'],['pc','PC'],['pg','PG']].filter(([k])=>Math.abs(o[k]||0)>=.05).map(([k,l])=>fmt(o[k],2)+' '+l).join(' · ')||'libre';
@@ -64,8 +76,9 @@ $('#aF').innerHTML=[['P','Proteínas'],['C','Carbohidratos'],['G','Grasas'],['O'
 ['ene','ham'].forEach(k=>{$('#'+k).innerHTML=[1,2,3,4,5].map(v=>`<button data-v="${v}" aria-pressed="false">${v}</button>`).join('')});
 
 function renderHoy(){
- const d=S.day,dd=dayDoc(d),t=tot(dd),b=bud(dd),c=cfg();
+ const d=S.day,dd=dayDoc(d),t=tot(dd),b=bud(dd,d),c=cfg();
  $('#dlab').textContent=(d===TODAY?'Hoy, ':'')+dlabel(d);
+ {const p=presFor(d);$('#tE').textContent=`Entreno · ${fmt(p.entreno.pc)} PC`;$('#tC').textContent=`Corto · ${fmt(p.corto.pc)} PC`;$('#tD').textContent=`Descanso · ${fmt(p.descanso.pc)} PC`}
  $('#tE').setAttribute('aria-pressed',dd.tipo==='entreno');$('#tC').setAttribute('aria-pressed',dd.tipo==='corto');$('#tD').setAttribute('aria-pressed',dd.tipo!=='entreno'&&dd.tipo!=='corto');
  $('#ofi').checked=!!dd.oficina;$('#ped').checked=!!dd.pedido;$('#cre').checked=!!dd.creatina;
  const setv=(id,v)=>{const el=$('#'+id);if(document.activeElement!==el)el.value=v??''};
@@ -518,6 +531,12 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  // validación previa: si algo falla, no se guarda nada
  const hasProg=o.programa!=null;
  if(hasProg){if(typeof o.programa==='object')migProg(o.programa);const err=validProg(o.programa);if(err){msg('No se importó nada. Programa inválido: '+err);return}}
+ if(o.config&&typeof o.config==='object'&&o.config.pres!=null){const e=validPres(o.config.pres);if(e){msg('No se importó nada. Presupuesto inválido: '+e);return}}
+ const hasAj=o.aj!=null;let ajE=[];
+ if(hasAj){const D=/^\d{4}-\d{2}-\d{2}$/,nm=v=>v==null||(typeof v==='number'&&isFinite(v));
+  if(typeof o.aj!=='object'||Array.isArray(o.aj)){msg('No se importó nada. "aj" debe ser un objeto { "AAAA-MM-DD": { "pc": n, "pg": n } }.');return}
+  for(const [f,v] of Object.entries(o.aj)){if(!D.test(f)||!v||typeof v!=='object'||!nm(v.pc)||!nm(v.pg)||(v.pc==null&&v.pg==null)){msg(`No se importó nada. Ajuste del día inválido en "${esc(f)}": usa { "pc": número, "pg": número }.`);return}ajE.push([f,v])}
+  ajE.sort((a,b)=>a[0]<b[0]?-1:1)}
  const hasCoach=o.coach!=null;
  if(hasCoach&&!(typeof o.coach==='object'&&Array.isArray(o.coach.items)&&o.coach.items.every(i=>i&&typeof i==='object'))){msg('No se importó nada. "coach" inválido: debe traer "items" como lista de objetos.');return}
  const cols={dias:{},sesiones:{},medidas:{}},ST={dias:S.dias,sesiones:S.ses,medidas:S.med},sum={};
@@ -526,7 +545,7 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  const hasCfg=o.config&&typeof o.config==='object'&&!Array.isArray(o.config)&&Object.keys(o.config).length;
  const progSame=hasProg&&JSON.stringify(o.programa)===JSON.stringify(tpl());
  const anyRec=Object.values(cols).some(x=>Object.keys(x).length);
- if(!anyRec&&!hasCfg&&!hasCoach&&!hasProg){msg('No se importó nada: el archivo no trae datos de Recomp.');return}
+ if(!anyRec&&!hasCfg&&!hasCoach&&!hasProg&&!ajE.length){msg('No se importó nada: el archivo no trae datos de Recomp.');return}
  // avisos
  const warn=[];if(o.app!=='entreno')warn.push(o.app==null?'El archivo no indica de qué app es (falta "app": "entreno"). Revisa que sea de Recomp.':`El archivo dice ser de otra app ("${esc(String(o.app))}"), no de Recomp.`);
  const maxOf=obj=>Object.keys(obj).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop()||null;
@@ -541,6 +560,8 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  let html='';if(warn.length)html+=warn.map(w=>`<div class="alert">${w}</div>`).join('');
  html+=`<p><b>Se reemplazará:</b> ${rep.length?esc(rep.join(', ')):'nada'}.</p>`;
  if(add.length)html+=`<p><b>Se agregará:</b> ${esc(add.join(', '))}.</p>`;
+ const ajTx=ajE.map(([f,v])=>`${dlabel(f)} (${[v.pc!=null?sgn(v.pc)+' PC':'',v.pg!=null?sgn(v.pg)+' PG':''].filter(Boolean).join(', ')})`).join(' · ');
+ if(ajE.length)html+=`<p><b>Ajuste del día</b> (reemplaza el ajuste de esas fechas, sin tocar comidas ni registros): ${esc(ajTx)}.</p>`;
  if(cfgTx)html+=`<p><b>Se actualizarán</b> ${cfgTx}.</p>`;
  const same=Object.values(sum).reduce((a,x)=>a+x.iguales,0)+(progSame?1:0);if(same)html+=`<p class="mut">${same} registro${same>1?'s':''} ya está${same>1?'n':''} igual en el teléfono y no cambia${same>1?'n':''}.</p>`;
  html+='<p class="mut">Lo que no viene en el archivo no se toca. Antes de importar se guarda un respaldo automático del estado actual (Progreso → Respaldos automáticos).</p>';
@@ -554,10 +575,11 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  Object.entries(cols.sesiones).forEach(([id,v])=>{S.ses[id]=v;jobs.push(Store.put('sesiones/'+id,v))});
  Object.entries(cols.medidas).forEach(([id,v])=>{S.med[id]=v;jobs.push(Store.put('medidas/'+id,v))});
  if(hasCfg){S.cfg={...S.cfg,...o.config};jobs.push(Store.put('config/main',S.cfg))}
+ ajE.forEach(([f,v])=>{const cur=dayDoc(f),a={pc:+(cur.aj&&cur.aj.pc)||0,pg:+(cur.aj&&cur.aj.pg)||0};if(v.pc!=null)a.pc=v.pc;if(v.pg!=null)a.pg=v.pg;S.dias[f]={...cur,fecha:f,aj:a};jobs.push(Store.put('dias/'+f,S.dias[f]))});
  if(hasCoach){S.coach=o.coach;jobs.push(Store.put('coach/notas',o.coach))}
  if(hasProg&&!progSame)jobs.push(setProg(o.programa,'importado desde archivo'));
  const ok=(await Promise.all(jobs)).every(Boolean);
- msg(`${ok?'Importado':'Importado con advertencias'}. Reemplazado: ${rep.join(', ')||'nada'}${add.length?`. Agregado: ${add.join(', ')}`:''}${cfgTx?`. Actualizado: ${cfgTx}`:''}.${okBk?' Respaldo previo guardado.':' No se pudo guardar el respaldo interno: se descargó a tu teléfono.'}`);render()}
+ msg(`${ok?'Importado':'Importado con advertencias'}. Reemplazado: ${rep.join(', ')||'nada'}${add.length?`. Agregado: ${add.join(', ')}`:''}${cfgTx?`. Actualizado: ${cfgTx}`:''}${ajE.length?`. Ajuste del día: ${ajTx}`:''}.${okBk?' Respaldo previo guardado.':' No se pudo guardar el respaldo interno: se descargó a tu teléfono.'}`);render()}
 function renderBk(){const bl=autoBk(),ph=progHist();
  $('#bkList').innerHTML=bl.length?bl.map(b=>`<div class="it"><div class="grow"><span>${esc(dlabel(b.f.slice(0,10)))} · ${esc(b.f.slice(11,16))}</span><span class="mut">${Object.keys(b.v.sesiones||{}).length} sesiones · ${Object.keys(b.v.dias||{}).length} días</span></div><button class="mini-b" data-bkdl="${esc(b.k)}">Descargar</button></div>`).join(''):'<p class="mut">Aún no hay. Se crea uno cada vez que importas un archivo.</p>';
  $('#bkN').textContent=bl.length;$('#phN').textContent=ph.length;
