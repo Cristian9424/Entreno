@@ -117,6 +117,7 @@ dialog::backdrop{background:rgba(10,12,16,.55)}dialog p{margin:8px 0}
 #eWarn ul{padding-left:18px;margin:8px 0 12px}.lnk{background:none;border:0;padding:4px 0;min-height:34px;color:var(--brand);text-decoration:underline;text-align:left;font-weight:500}
 .sg button.sl{background:transparent;border:1px dashed transparent;padding:0;min-height:40px;border-radius:10px}.sg button.sl.nrb{border-color:var(--mut);color:var(--mut)}
 .sg .nr{opacity:.35}
+.aj{margin:10px 0}.aj>span{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}.ajr{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:6px}.ajr input{text-align:center;font-weight:600}.ajr button{padding:0}
 .sg.sgT{grid-template-columns:32px minmax(0,1fr) minmax(0,1.35fr) minmax(0,.7fr) 42px}.sg.sgT input{padding:6px 2px}.tw{display:flex;gap:4px;align-items:center}.tw input{flex:1;min-width:0}.swb{min-height:40px;padding:0 6px;flex:none;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}.swb.on{background:var(--pp);color:#fff;border-color:transparent}
 .sg .sl.cal{color:var(--mut);font-weight:600}.sg input.cal{background:transparent;border:1px dashed var(--line);font-weight:500;color:var(--mut)}
 .sg .calp{font-size:12px;color:var(--mut);text-align:center}.sg .ok.cal{min-height:40px;border-style:dashed}.sg .ok.cal[aria-pressed=true]{background:var(--soft);color:var(--pg);border-color:var(--pg)}
@@ -143,7 +144,8 @@ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
     <div class="row" style="margin-top:6px"><label class="chk grow"><input type="checkbox" id="ofi"> Día de oficina (5 comidas)</label><label class="chk"><input type="checkbox" id="ped"> Comí fuera</label></div>
     <div id="meters"></div>
     <details><summary class="mut">Ajuste del día (compensar comida pedida o alcohol)</summary>
-      <div class="g2" style="margin-top:8px"><label class="f">Carbohidratos (PC)<input type="number" step="0.5" id="ajc" inputmode="decimal"></label><label class="f">Grasas (PG)<input type="number" step="0.5" id="ajg" inputmode="decimal"></label></div>
+      <div class="aj"><span>Carbohidratos (PC)</span><div class="ajr"><button type="button" data-aj="ajc" data-d="-0.5" aria-label="Restar 0,5 PC">−0,5</button><input type="text" id="ajc" inputmode="text" autocomplete="off" placeholder="0" aria-label="Ajuste de carbohidratos (PC)"><button type="button" data-aj="ajc" data-d="0.5" aria-label="Sumar 0,5 PC">+0,5</button></div></div>
+      <div class="aj"><span>Grasas (PG)</span><div class="ajr"><button type="button" data-aj="ajg" data-d="-0.5" aria-label="Restar 0,5 PG">−0,5</button><input type="text" id="ajg" inputmode="text" autocomplete="off" placeholder="0" aria-label="Ajuste de grasas (PG)"><button type="button" data-aj="ajg" data-d="0.5" aria-label="Sumar 0,5 PG">+0,5</button></div></div>
       <p class="mut">Ej.: tras un pedido grande, −1,5 PC y −1 PG por día durante los días siguientes. No toques la proteína ni el pre-entreno.</p>
     </details>
   </div>

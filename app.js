@@ -1,5 +1,5 @@
 {
-const VER='1.8.0';
+const VER='1.8.1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -82,7 +82,7 @@ function renderHoy(){
  $('#tE').setAttribute('aria-pressed',dd.tipo==='entreno');$('#tC').setAttribute('aria-pressed',dd.tipo==='corto');$('#tD').setAttribute('aria-pressed',dd.tipo!=='entreno'&&dd.tipo!=='corto');
  $('#ofi').checked=!!dd.oficina;$('#ped').checked=!!dd.pedido;$('#cre').checked=!!dd.creatina;
  const setv=(id,v)=>{const el=$('#'+id);if(document.activeElement!==el)el.value=v??''};
- setv('hor',dd.hora||'');$('#horW').hidden=!(dd.tipo==='entreno'||dd.tipo==='corto');setv('ajc',dd.aj?.pc||'');setv('ajg',dd.aj?.pg||'');setv('pas',dd.pasos);setv('sue',dd.sueno);setv('not',dd.notas);setv('pes',dd.peso);
+ setv('hor',dd.hora||'');$('#horW').hidden=!(dd.tipo==='entreno'||dd.tipo==='corto');setv('ajc',dd.aj?.pc?String(dd.aj.pc).replace('.',','):'');setv('ajg',dd.aj?.pg?String(dd.aj.pg).replace('.',','):'');setv('pas',dd.pasos);setv('sue',dd.sueno);setv('not',dd.notas);setv('pes',dd.peso);
  $('#pesW').hidden=!c.pesa;
  ['ene','ham'].forEach(k=>{const v=dd[k==='ene'?'energia':'hambre'];document.querySelectorAll('#'+k+' button').forEach(bt=>bt.setAttribute('aria-pressed',+bt.dataset.v===v))});
  $('#meters').innerHTML=[['pp','Proteína','PP',25,'var(--pp)'],['pc','Carbohidratos','PC',30,'var(--pc)'],['pg','Grasas','PG',10,'var(--pg)']].map(([k,l,u,g,col])=>{
@@ -147,7 +147,10 @@ $('#sug').onclick=e=>{const b=e.target.closest('[data-om]');if(!b)return;const d
 $('#sug').onchange=e=>{if(e.target.id==='sP')pref.p=e.target.value;if(e.target.id==='sC')pref.c=e.target.value;lsSet('recomp-pref',pref);renderHoy()};
 $('#tE').onclick=()=>saveDay({tipo:'entreno',tipoManual:true});$('#tC').onclick=()=>saveDay({tipo:'corto',tipoManual:true});$('#tD').onclick=()=>saveDay({tipo:'descanso',tipoManual:true});
 $('#ofi').onchange=e=>saveDay({oficina:e.target.checked});$('#hor').onchange=e=>saveDay({hora:e.target.value||null});$('#ped').onchange=e=>saveDay({pedido:e.target.checked});$('#cre').onchange=e=>saveDay({creatina:e.target.checked});
-const ajSet=()=>saveDay({aj:{pc:num($('#ajc').value)||0,pg:num($('#ajg').value)||0}});$('#ajc').oninput=ajSet;$('#ajg').oninput=ajSet;
+// ajuste del día: acepta "-1", "−1" o "-1,5" y botones de ±0,5 (el teclado numérico de Android no trae signo menos)
+const ajNum=v=>{const t=String(v??'').trim().replace(/[−–—]/g,'-').replace(',','.');if(t===''||t==='-'||t==='.'||t==='-.')return 0;const n=Number(t);return isFinite(n)?n:null};
+const ajSet=()=>{const pc=ajNum($('#ajc').value),pg=ajNum($('#ajg').value);if(pc==null||pg==null)return;saveDay({aj:{pc,pg}})};$('#ajc').oninput=ajSet;$('#ajg').oninput=ajSet;
+document.querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{const el=$('#'+b.dataset.aj),v=(ajNum(el.value)||0)+(+b.dataset.d);el.value=v?String(Math.round(v*100)/100).replace('.',','):'';ajSet()});
 $('#pas').oninput=e=>saveDay({pasos:num(e.target.value)});$('#sue').oninput=e=>saveDay({sueno:num(e.target.value)});$('#pes').oninput=e=>saveDay({peso:num(e.target.value)});$('#not').oninput=e=>saveDay({notas:e.target.value});
 $('#ene').onclick=e=>{const b=e.target.closest('button');if(b)saveDay({energia:+b.dataset.v})};$('#ham').onclick=e=>{const b=e.target.closest('button');if(b)saveDay({hambre:+b.dataset.v})};
 $('#dprev').onclick=()=>{S.day=addD(S.day,-1);renderHoy()};$('#dnext').onclick=()=>{S.day=addD(S.day,1);renderHoy()};
