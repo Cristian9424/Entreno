@@ -1,5 +1,5 @@
 {
-const VER='2.0.0';
+const VER='2.1.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -26,8 +26,8 @@ const F0=[['pollo','Pechuga de pollo al horno','P','g',80,1,0,0],['molida7','Car
 ].map(a=>({id:a[0],n:a[1],c:a[2],u:a[3],b:a[4],pp:a[5],pc:a[6],pg:a[7]}));
 let F=F0.slice(),FB=Object.fromEntries(F.map(f=>[f.id,f]));
 const CATS=[['P','Proteínas'],['C','Carbohidratos'],['G','Grasas'],['O','Comidas fuera']];
-function setCustom(list){const own=(list||[]).filter(v=>v&&v.id&&v.n).map(v=>({id:v.id,n:v.n,c:['P','C','G','O'].includes(v.c)?v.c:'O',u:v.u==='un'?'un':v.u==='cda'?'cda':'g',b:+v.b>0?+v.b:(v.u==='g'?100:1),pp:+v.pp||0,pc:+v.pc||0,pg:+v.pg||0,mio:true}));
- F=[...F0,...own];FB=Object.fromEntries(F.map(f=>[f.id,f]));buildFoodSelect()}
+function setCustom(list){const own=(list||[]).filter(v=>v&&v.id&&v.n).map(v=>({id:v.id,n:v.n,c:['P','C','G','O'].includes(v.c)?v.c:'O',u:v.u==='un'?'un':v.u==='cda'?'cda':'g',b:+v.b>0?+v.b:(v.u==='g'?100:1),pp:+v.pp||0,pc:+v.pc||0,pg:+v.pg||0,a:Array.isArray(v.a)?v.a.filter(x=>typeof x==='string'):[],creado:v.creado,mio:true}));
+ F=[...F0,...own];FB=Object.fromEntries(F.map(f=>[f.id,f]));buildFoodSelect();if(typeof buildAlias==='function'&&typeof ALX!=='undefined')buildAlias()}
 function buildFoodSelect(){const sel=$('#aF'),cur=sel.value;sel.innerHTML=CATS.map(([c,l])=>`<optgroup label="${l}">${F.filter(f=>f.c===c).map(f=>`<option value="${f.id}">${esc(f.n)}${f.mio?' ★':''}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Otro"><option value="manual">Otro (ingresar porciones)</option></optgroup>';if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur}
 const UL={g:'g',un:'un.',cda:'cda'};
 const PROG={1:{t:'Upper'},2:{t:'Lower'},3:{t:'Upper'},4:{t:'Lower'}};
@@ -141,51 +141,132 @@ function preview(){const f=FB[$('#aF').value],q=num($('#aQ').value);$('#manual')
  if(!f){$('#aPv').textContent='';return}
  $('#aU').textContent=`(${UL[f.u]})`;$('#aQ').placeholder=f.u==='g'?`1 porción = ${f.b} g`:'1';
  $('#aPv').innerHTML=q?`= <b>${esc(ptxt(portions(f,q)))}</b>`:`<span class="mut">${f.u==='g'?`${f.b} g = ${esc(ptxt(portions(f,f.b)))}`:`1 ${UL[f.u]} = ${esc(ptxt(portions(f,1)))}`}</span>`}
-// ---------- dictado con IA (Claude API, clave solo en este teléfono) ----------
-const aiCfg=()=>({model:'claude-haiku-5-5',...(lsGet('recomp-ai',{})||{})});
+// ---------- dictado local: se interpreta en el teléfono, sin internet ni costo ----------
+lsSet('recomp-ai',null); // borra la clave de la API si quedó guardada de la v2.0.0
+const AL={pollo:['pollo','pechuga','pechuga de pollo','pollo al horno','pechuga al horno'],molida7:['carne molida','molida','molida 7','carne molida 7','molida al 7','carne molida al 7'],molida10:['molida 10','carne molida 10','molida al 10','carne molida al 10'],albondigas:['albondiga'],posta:['posta','posta rosada'],pollo_ganso:['pollo ganso','ganso'],cerdo:['cerdo','pulpa de cerdo','pulpa','cerdo al horno'],lomo:['lomo','lomo liso'],trucha:['trucha'],salmon:['salmon','salmone'],atun:['atun','lata de atun','tarro de atun'],huevo:['huevo'],ysop:['yogur soprole','yogurt soprole','yogur de proteina','yogurt de proteina','yogur proteina','soprole'],quill_nat:['quillaye','yogur griego','yogurt griego','yogur quillaye','yogurt quillaye','griego'],
+arroz:['arroz','arroz blanco'],fideos:['fideo','tallarine','tallarin','pasta','spaghetti','espagueti'],fideos_int:['fideo integral','pasta integral','tallarine integrale'],molisana_int:['molisana','fideo molisana','fideo molisana integrale','fideo integrale molisana'],cuscus:['cuscus','cous cous'],papa:['papa','papa cocida','pure','pure de papa'],camote:['camote','camote asado'],papas_mayo:['papa mayo','papa con mayonesa','papa con mayo'],galleta_jengibre:['galleta','galleta de jengibre'],marraqueta:['marraqueta','pan','pane','pan batido'],ciabatta:['ciabatta','chiabata','ciabata'],hallulla:['hallulla','hayulla'],molde:['pan de molde','pan molde','rebanada'],avena:['avena'],platano:['platano'],pina:['pina'],frutillas:['frutilla'],durazno:['durazno'],arandanos:['arandano'],cerezas:['cereza','guinda'],manzana:['manzana'],mandarina:['mandarina'],mandarina_un:['mandarina'],choclo:['choclo'],zapallo:['zapallo'],
+trutro_sp:['trutro','trutro sin piel','trutro de pollo','trutro de pollo sin piel'],trutro_cp:['trutro con piel','trutro de pollo con piel'],carne_asada:['carne asada','asado','asiento','punta paleta','carne'],carne_asada_g:['lomo vetado','entrana','punta picana','carne asada grasa'],chuleta_asada:['chuleta','chuleta de cerdo'],costillar_asado:['costillar','costilla','costilla de cerdo'],chorizo:['chorizo','longaniza'],pollo_asado:['pollo asado','pollo asado con piel'],pollo_asado_sp:['pollo asado sin piel'],chaufa:['chaufa','arroz chaufa'],papas_fritas:['papa frita','frita'],ensalada:['ensalada','verdura','lechuga','tomate'],ravioli:['ravioli','raviole'],pancarne:['pan de carne','pan de carne con huevo'],burgazo_venice:['burgazo','venice beach','venice'],pb_clasica:['protein beast','hamburguesa protein beast','clasica protein beast'],pb_camote:['papa camote','camote protein beast'],mela_positano:['positano','la mela'],jugo_frutos_rojos:['jugo','jugo de frutos rojos'],palta:['palta'],aceite:['aceite','aceite de oliva'],nueces:['nuez','nuece','almendra'],piel:['piel','piel de pollo']};
+// peso típico de 1 unidad (cocido, comestible) para alimentos que se pesan en gramos
+const UW={pollo:170,marraqueta:100,ciabatta:90,palta:130,manzana:180,durazno:150,papa:150,camote:150,trutro_sp:100,trutro_cp:110,salmon:150,trucha:150,chuleta_asada:120,quill_nat:150,galleta_jengibre:13};
+const normT=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const stem=w=>w.length>3&&w.endsWith('s')?w.slice(0,-1):w;
+const NW={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,doscientas:200,trescientos:300,trescientas:300,cuatrocientos:400,cuatrocientas:400,quinientos:500,quinientas:500,seiscientos:600,seiscientas:600,setecientos:700,setecientas:700,ochocientos:800,ochocientas:800,novecientos:900,novecientas:900,mil:1000,medio:.5,media:.5,cuarto:.25,cuartos:.25};
+const UNW={g:'g',gr:'g',grs:'g',gramo:'g',gramos:'g',kg:'kg',kilo:'kg',kilos:'kg',cda:'cda',cdas:'cda',cucharada:'cda',cucharadas:'cda',cdta:'cdta',cdtas:'cdta',cucharadita:'cdta',cucharaditas:'cdta',unidad:'un',unidades:'un',porcion:'por',porciones:'por'};
+const SEPW=new Set(['y','e','con','mas','ademas','tambien','luego','despues','junto','acompanado','acompanada','acompanados','acompanadas','otro','otra']);
+const STOPW=new Set(['de','del','la','el','los','las','lo','al','a','en','mi','me','para','por','que','unos','unas','poco','algo','comi','almorce','cene','desayune','tome','hoy','fue','era','como','cocido','cocida','cocidos','cocidas','horno','casero','casera','tipo','aprox','aproximadamente','mas','o','menos','tambien','solo','unico','plato','porcion','x','trozo','trozos','taza','tazas','pote','potes','vaso','vasos','bolsa','punado','poquito','pedazo','pedazos','cucharon','cucharones','racion','rico','rica','grande','chico','chica','mediano','mediana','pequeno','pequena','cocinado','cocinada','frio','fria','caliente']);
+let ALX=[];
+function buildAlias(){ALX=[];const add=(id,ph,bonus)=>{const t=normT(ph).match(/\d+(?:\.\d+)?|[a-z]+/g);if(t)ALX.push({id,t:t.map(w=>/^\d/.test(w)?w:stem(w)),sc:t.length*10+bonus})};
+ for(const[id,l]of Object.entries(AL))if(FB[id])l.forEach(p=>add(id,p,0));
+ F.filter(f=>f.mio).forEach(f=>{add(f.id,f.n.split(/[(:\-–]/)[0],1);(f.a||[]).forEach(p=>add(f.id,p,1))});
+ ALX.sort((a,b)=>b.t.length-a.t.length||b.sc-a.sc)}
+function dicTokens(txt){let s=normT(txt).replace(/(\d+)\s*\/\s*(\d+)/g,(_,a,b)=>String(+a/+b)).replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2');
+ const raw=s.match(/\d+(?:\.\d+)?|[a-z]+|[,;.\n]/g)||[],out=[];
+ for(let i=0;i<raw.length;i++){const w=raw[i];
+  if(/^\d/.test(w)||(w in NW&&!(w==='un'&&false))){ // número en cifras o palabras (incluye "treinta y cinco", "una y media", "un cuarto")
+   let v=0,j=i,any=false;
+   while(j<raw.length){const x=raw[j];
+    if(/^\d/.test(x)){if(any&&v>=1&&+x>=1)break;v+=+x;any=true;j++;continue}
+    if(x in NW){const n=NW[x];if(x==='mil')v=(v||1)*1000;else if(x==='cuarto'||x==='cuartos')v=(v||1)*.25;else if(n===.5)v=v?v+.5:.5;else{if(any&&n<100&&v%100&&v%10===0&&n>=10)break;v+=n}any=true;j++;continue}
+    if(x==='y'&&any&&j+1<raw.length){const nx=raw[j+1];if(nx==='medio'||nx==='media'||(v>=20&&v%10===0&&v<100&&NW[nx]>=1&&NW[nx]<=9)){j++;continue}}
+    break}
+   out.push({t:'n',v,raw:raw.slice(i,j).join(' ')});i=j-1;
+   if(raw[i+1]&&UNW[raw[i+1]]){out.push({t:'u',u:UNW[raw[i+1]],raw:raw[i+1]});i++}continue}
+  if(/[,;.\n]/.test(w)||SEPW.has(w)){out.push({t:'s',raw:w});continue}
+  out.push({t:'w',s:stem(w),raw:w})}
+ return out}
+function dicParse(txt){const tk=dicTokens(txt),items=[];
+ const eq=(tok,a)=>tok&&(tok.t==='w'?tok.s===a:tok.t==='n'?String(tok.v)===a:tok.t==='s'?tok.raw===a:false);
+ // coincidencias más largas primero, de izquierda a derecha (así "pollo asado sin piel" gana a "pollo")
+ for(let i=0;i<tk.length;i++){if(tk[i].t==='u')continue;let best=null;
+  for(const a of ALX){if(best&&a.t.length<best.len)break;if(a.t.every((w,k)=>eq(tk[i+k],w))){const c={ids:[a.id],len:a.t.length,sc:a.sc};if(!best)best=c;else if(a.t.length===best.len){if(a.sc>best.sc){best.sc=a.sc;best.ids.unshift(a.id)}else if(!best.ids.includes(a.id))best.ids.push(a.id)}}}
+  if(best){tk.splice(i,best.len,{t:'f',ids:best.ids,sc:best.sc,raw:tk.slice(i,i+best.len).map(x=>x.raw).join(' ')})}}
+ const fresh=()=>({q:null,u:null,f:null,words:[],extra:[],raw:[],gap:false});let cur=fresh();
+ const close=()=>{const c=cur;cur=fresh();
+  if(c.f){const it=dicItem(c);if(c.extra.length&&!it.warn)it.warn=`No usé: «${c.extra.join(' ')}». Si importa, agrégalo aparte.`;items.push(it);return}
+  if(c.words.length){items.push({txt:c.raw.join(' '),q:c.q,u:c.u,f:'',warn:''});return}
+  const p=items[items.length-1];if(c.q!=null&&c.q<1&&p&&p.f&&FB[p.f]&&FB[p.f].u!=='g'){p.q=r2((p.q||0)+c.q);Object.assign(p,portions(FB[p.f],p.q))}};
+ for(let i=0;i<tk.length;i++){const t=tk[i];
+  if(t.t==='s'){close();continue}
+  if(t.t==='n'){
+   const nu=tk[i+1]&&tk[i+1].t==='u'?tk[i+1].u:null,fg=cur.f&&cur.f.ids.some(id=>FB[id]&&FB[id].u==='g');
+   if(cur.f&&(cur.q==null||(fg&&(nu==='g'||nu==='kg')&&cur.u!=='g'&&cur.u!=='kg'))){ // cantidad después del alimento ("pollo 200 g", "un yogur de 150 g") salvo que venga otro alimento a continuación
+    let j=i+1;if(nu)j++;while(tk[j]&&tk[j].t==='w'&&STOPW.has(tk[j].raw))j++;
+    if(!(tk[j]&&tk[j].t==='f')){cur.q=t.v;cur.u=null;cur.raw.push(t.raw);continue}}
+   if(cur.f||cur.words.length||cur.q!=null)close();cur.q=t.v;cur.raw.push(t.raw);continue}
+  if(t.t==='u'){cur.u=t.u;cur.raw.push(t.raw);continue}
+  if(t.t==='f'){if(cur.f&&cur.gap)close();if(cur.words.length){cur.extra.push(...cur.words);cur.words=[]}if(!cur.f||t.sc>cur.f.sc)cur.f=t;cur.gap=false;cur.raw.push(t.raw);continue}
+  cur.raw.push(t.raw);if(STOPW.has(t.raw)||STOPW.has(t.s))continue;
+  if(cur.f){cur.gap=true;cur.extra.push(t.raw)}else cur.words.push(t.raw)}
+ close();return items}
+function dicItem(c){const wantG=c.u==='g'||c.u==='kg'||(c.u==null&&c.q!=null&&c.q>=15),wantC=c.u==='cda'||c.u==='cdta';
+ const ids=c.f.ids.filter(id=>FB[id]),pick=ids.find(id=>wantC?FB[id].u==='cda':wantG?FB[id].u==='g':FB[id].u!=='g')||ids[0],f=FB[pick];
+ let q,warn='';const g=c.u==='kg'?c.q*1000:c.u==='g'?c.q:null;
+ if(c.u==='por')q=(c.q||1)*f.b;
+ else if(f.u==='g'){const uw=UW[f.id];if(g!=null)q=g;else if(c.q!=null&&c.q>=15)q=c.q;
+  else if(uw){const n=c.q??1;q=n*uw;warn=`Sin gramos: anoté ${fmt(n,2)} × ~${uw} g. Corrige si lo pesaste.`}
+  else if(c.q==null){q=f.b;warn=`Sin cantidad: anoté 1 porción (${fmt(f.b)} g). Corrige los gramos.`}
+  else{q=c.q*f.b;warn=`«${fmt(c.q,2)}» sin gramos: anoté ${fmt(c.q,2)} porción${c.q>1?'es':''} de ${fmt(f.b)} g. Corrige si no es así.`}}
+ else if(f.u==='cda'){q=c.u==='cdta'?r2((c.q||1)/3):(c.q||1)}
+ else{if(g!=null||(c.u==null&&c.q!=null&&c.q>=15)){q=1;warn='Este alimento se cuenta por unidad: anoté 1. Corrige si fueron más.'}else q=c.q||1}
+ q=r2(q);return{f:f.id,txt:c.raw.join(' '),q,u:f.u,warn,...portions(f,q)}}
 let dicItems=[],rec=null;
-function dicRender(){const w=$('#dicR');if(!dicItems.length){w.innerHTML='';return}const t=tot({items:dicItems});
- w.innerHTML=dicItems.map((x,i)=>`<div class="it"><div class="grow"><span>${esc(x.n)}${x.q?` <span class="mut num" style="display:inline">${fmt(x.q,1)} ${esc(UL[x.u]||'')}</span>`:''}${x.nuevo?' <span class="tag">nuevo</span>':''}</span><span class="mut">${esc(ptxt(x))}${x.f&&FB[x.f]?' · de tu lista':''}</span>${x.nuevo?`<label class="chk" style="min-height:32px"><input type="checkbox" data-dsave="${i}"${x.guardar?' checked':''}> Guardar en mi lista</label>`:''}</div><button data-ddel="${i}" aria-label="Quitar">✕</button></div>`).join('')
- +`<p class="mut" style="margin:8px 0">Total: ${esc(ptxt(t))}</p><button class="pri" id="dicAdd" style="width:100%">Agregar a ${esc($('#aM').value||'la comida')}</button>`}
-async function dicInterpret(){const txt=$('#dicT').value.trim(),m=$('#dicM');if(!txt){m.textContent='Dicta o escribe qué comiste.';return}
- const c=aiCfg();if(!c.key){m.innerHTML='Falta la clave de la API de Claude: agrégala en <b>Progreso → Ajustes → Dictado con IA</b>.';return}
- if(!navigator.onLine){m.textContent='Sin internet: el dictado con IA necesita conexión. El resto de la app sigue funcionando.';return}
- $('#dicGo').disabled=true;m.textContent='Interpretando…';
- const lista=F.map(f=>`${f.id} | ${f.n} | ${f.c} | ${f.b} ${f.u} = ${f.pp} PP, ${f.pc} PC, ${f.pg} PG`).join('\n');
- const sys=`Eres el registro de comidas de una app de nutrición deportiva (Chile). Conviertes lo que el usuario describe en alimentos con cantidades y porciones.
-Porciones: 1 PP = 25 g de proteína, 1 PC = 30 g de carbohidratos, 1 PG = 10 g de grasa. Pesos en cocido salvo que el alimento diga lo contrario.
-Reglas: la proteína solo cuenta en la fuente principal (carnes, pescado, huevo, lácteos proteicos); NO sumes proteína de acompañamientos (arroz, fideos, pan, avena, legumbres usadas como acompañamiento, verduras). La grasa sí cuenta siempre (aceite, salsas, quesos, palta). Verduras y ensaladas sin aceite = 0. Bebidas zero, café o té sin azúcar = 0.
-Si un alimento está en la LISTA, usa su id en "f" y da solo la cantidad "q" en la unidad de la lista ("g", "un" o "cda"); la app calcula las porciones. Si no está, pon "f": null, "nuevo": true, estima la cantidad y las porciones con valores realistas (porción chilena típica si no dice cuánto) y entrega "def": su definición para guardarlo (n, c ∈ P|C|G|O, u, b = base, pp/pc/pg por esa base).
-Usa la herramienta registrar. Redondea porciones a 0,05.
-LISTA (id | nombre | categoría | base = porciones):
-${lista}`;
- const tool={name:'registrar',description:'Registra los alimentos descritos.',input_schema:{type:'object',properties:{
-  items:{type:'array',items:{type:'object',properties:{f:{type:['string','null']},n:{type:'string'},q:{type:['number','null']},u:{type:'string',enum:['g','un','cda']},pp:{type:'number'},pc:{type:'number'},pg:{type:'number'},nuevo:{type:'boolean'},
-   def:{type:'object',properties:{n:{type:'string'},c:{type:'string',enum:['P','C','G','O']},u:{type:'string',enum:['g','un','cda']},b:{type:'number'},pp:{type:'number'},pc:{type:'number'},pg:{type:'number'}},required:['n','c','u','b','pp','pc','pg']}},required:['n','u','pp','pc','pg']}},
-  nota:{type:'string'}},required:['items']}};
- try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-   body:JSON.stringify({model:c.model,max_tokens:1500,system:sys,tools:[tool],tool_choice:{type:'tool',name:'registrar'},messages:[{role:'user',content:txt}]})});
-  const j=await r.json().catch(()=>null);
-  if(!r.ok){const e=j&&j.error&&j.error.message||r.status;m.textContent=r.status===401?'La clave no es válida. Revísala en Progreso → Ajustes.':r.status===429?'Demasiadas solicitudes seguidas. Intenta en un momento.':'La IA respondió con un error: '+e;return}
-  const tu=(j.content||[]).find(b=>b.type==='tool_use'),inp=tu&&tu.input||{},cl=v=>Math.max(0,Math.min(20,+v||0));
-  dicItems=(Array.isArray(inp.items)?inp.items:[]).slice(0,20).map(x=>{const f=x.f&&FB[x.f];
-   if(f){const q=num(x.q)??(f.u==='g'?f.b:1);return{f:f.id,n:f.n,q,u:f.u,...portions(f,q)}}
-   const d=x.def&&typeof x.def==='object'?x.def:null;
-   return{f:'ia',n:String(x.n||'Comida').slice(0,70),q:num(x.q),u:['g','un','cda'].includes(x.u)?x.u:'g',pp:r2(cl(x.pp)),pc:r2(cl(x.pc)),pg:r2(cl(x.pg)),nuevo:true,guardar:!!d,def:d}});
-  if(!dicItems.length){m.textContent='No pude identificar alimentos. Prueba con más detalle (qué y cuánto).';dicRender();return}
-  m.textContent=(inp.nota?String(inp.nota).slice(0,240)+' ':'')+'Revisa y agrega.';dicRender()}
- catch(e){m.textContent='No se pudo conectar con la IA. Revisa tu conexión e intenta de nuevo.'}
- finally{$('#dicGo').disabled=false}}
+const foodOpts=sel=>'<option value="">— Elegir alimento —</option>'+CATS.map(([c,l])=>`<optgroup label="${l}">${F.filter(f=>f.c===c).map(f=>`<option value="${f.id}"${f.id===sel?' selected':''}>${esc(f.n)}${f.mio?' ★':''}</option>`).join('')}</optgroup>`).join('')+`<optgroup label="Otro"><option value="manual"${sel==='manual'?' selected':''}>Ingresar porciones a mano</option></optgroup>`;
+const dicPend=()=>dicItems.filter(x=>!x.f||(x.f==='manual'&&!x.pp&&!x.pc&&!x.pg));
+function dicRow(x,i){const f=FB[x.f];
+ return `<div class="it dr" data-i="${i}"><div class="grow"><select data-df="${i}" aria-label="Alimento">${foodOpts(x.f)}</select>
+ ${f?`<div class="row" style="align-items:center;gap:8px;margin-top:6px"><input type="text" inputmode="decimal" data-dq="${i}" value="${x.q??''}" style="width:90px" aria-label="Cantidad"><span class="mut">${esc(UL[f.u])}</span><span class="mut grow" data-dp="${i}" style="text-align:right">${esc(ptxt(x))}</span></div>`:''}
+ ${x.f==='manual'?`<div class="g3" style="margin-top:6px">${['pp','pc','pg'].map(k=>`<label class="f">${k.toUpperCase()}<input type="text" inputmode="decimal" data-dm="${i}" data-k="${k}" value="${x[k]||''}"></label>`).join('')}</div>`:''}
+ ${x.warn?`<span class="mut" style="color:var(--warn,#b7791f)">${esc(x.warn)}</span>`:''}
+ ${!x.f?`<span class="mut" style="color:var(--warn,#b7791f)">No lo reconocí: «${esc(x.txt)}». Elige un alimento, ingresa porciones o pídeselo a Claude (abajo).</span>`:x.txt?`<span class="mut">Dijiste: «${esc(x.txt)}»</span>`:''}
+ </div><button data-ddel="${i}" aria-label="Quitar">✕</button></div>`}
+function dicTotal(){const e=$('#dicTot');if(e)e.textContent='Total: '+ptxt(tot({items:dicItems.filter(x=>x.f)}))}
+function dicRender(){const w=$('#dicR');if(!dicItems.length){w.innerHTML='';return}const unk=dicItems.filter(x=>!x.f);
+ w.innerHTML=dicItems.map(dicRow).join('')+`<p class="mut" id="dicTot" style="margin:8px 0"></p>`
+ +(unk.length?`<details class="dic2" style="margin:8px 0"><summary><b>${unk.length} sin reconocer: crear con Claude</b> (sin costo extra)</summary>
+  <p class="mut">1. Copia la consulta y pégala en un chat de Claude (idealmente en tu proyecto de nutrición). 2. Copia el JSON que te responda y pégalo aquí. Quedan guardados en tu lista (★) y la próxima vez los reconozco solo.</p>
+  <button id="dicCopy" style="width:100%">Copiar consulta para Claude</button>
+  <label class="f" style="margin-top:8px">Respuesta de Claude<textarea id="dicJ" rows="3" placeholder='{"app":"entreno","alimentos":[…]}'></textarea></label>
+  <button id="dicJGo" style="width:100%">Guardar alimentos y reinterpretar</button></details>`:'')
+ +`<button class="pri" id="dicAdd" style="width:100%">Agregar a ${esc($('#aM').value||'la comida')}</button>`;dicTotal()}
+function dicInterpret(){const txt=$('#dicT').value.trim(),m=$('#dicM');if(!txt){m.textContent='Dicta o escribe qué comiste.';return}
+ dicItems=dicParse(txt).slice(0,25);
+ if(!dicItems.length){m.textContent='No encontré alimentos. Prueba con «qué y cuánto», ej.: 200 g de pollo y 300 de arroz.';dicRender();return}
+ const u=dicItems.filter(x=>!x.f).length,w=dicItems.filter(x=>x.warn).length;
+ m.textContent=`${dicItems.length} alimento${dicItems.length>1?'s':''}.${w?` ${w} con cantidad por revisar.`:''}${u?` ${u} sin reconocer.`:''} Revisa y agrega.`;dicRender()}
 $('#dicGo').onclick=dicInterpret;
+function claudePrompt(){const unk=dicItems.filter(x=>!x.f).map(x=>'- '+x.txt).join('\n');
+ return `Necesito agregar alimentos nuevos a mi app Recomp (registro de comidas por porciones).
+Porciones: 1 PP = 25 g de proteína, 1 PC = 30 g de carbohidratos, 1 PG = 10 g de grasa. La proteína solo cuenta en la fuente principal (carnes, pescado, huevo, lácteos proteicos), no en acompañamientos (arroz, pan, fideos, legumbres de acompañamiento, verduras). La grasa cuenta siempre. Pesos en cocido salvo que el alimento diga otra cosa. Estima valores realistas para Chile y redondea a 0,05.
+
+Alimentos tal como los dicté:
+${unk}
+
+Responde SOLO con este JSON, un objeto por alimento. c = categoría (P proteína, C carbohidrato, G grasa, O comida fuera o preparación mixta); u = "g", "un" o "cda"; b = cantidad base en esa unidad (100 si es "g", 1 si es "un" o "cda"); pp, pc, pg = porciones por esa base; a = palabras con que lo diría al dictar (singular, sin tildes):
+{"app":"entreno","alimentos":[{"n":"Sopaipilla","c":"C","u":"un","b":1,"pp":0,"pc":0.8,"pg":0.6,"a":["sopaipilla"]}]}`}
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
+function cleanFood(v){if(!v||typeof v!=='object'||typeof v.n!=='string'||!v.n.trim())return null;const nums=['pp','pc','pg'].map(k=>+v[k]);if(nums.some(x=>!isFinite(x)||x<0||x>20))return null;
+ const u=['g','un','cda'].includes(v.u)?v.u:'g';return{n:v.n.trim().slice(0,70),c:['P','C','G','O'].includes(v.c)?v.c:'O',u,b:+v.b>0?+v.b:(u==='g'?100:1),pp:r2(nums[0]),pc:r2(nums[1]),pg:r2(nums[2]),a:Array.isArray(v.a)?v.a.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.trim().slice(0,40)).slice(0,8):[]}}
+const newFoodId=n=>'u_'+normT(n).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30)+'_'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
+async function saveOwnFoods(list){let n=0;for(const v of list){const c=cleanFood(v);if(!c)continue;const ex=F.find(f=>f.mio&&normT(f.n)===normT(c.n)),id=ex?ex.id:(typeof v.id==='string'&&v.id.startsWith('u_')?v.id:newFoodId(c.n));
+  await Store.put('alimentos/'+id,{id,...c,creado:ex&&ex.creado||TODAY});n++}
+ if(n)setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));return n}
+function parseLoose(t){const s=String(t||''),a=s.indexOf('{'),b=s.lastIndexOf('}'),a2=s.indexOf('['),b2=s.lastIndexOf(']');
+ try{if(a>=0&&b>a){const o=JSON.parse(s.slice(a,b+1));return Array.isArray(o.alimentos)?o.alimentos:[o]}}catch(e){}
+ try{if(a2>=0&&b2>a2){const o=JSON.parse(s.slice(a2,b2+1));if(Array.isArray(o))return o}}catch(e){}return null}
 $('#dicR').onclick=async e=>{const d=e.target.closest('[data-ddel]');if(d){dicItems.splice(+d.dataset.ddel,1);dicRender();return}
- if(e.target.id==='dicAdd'&&dicItems.length){const mm=$('#aM').value;let nuevos=0;
-  for(const x of dicItems){if(x.nuevo&&x.guardar&&x.def){const df=x.def,id='u_'+String(df.n||x.n).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30)+'_'+Date.now().toString(36).slice(-4);
-    const v={id,n:String(df.n||x.n).slice(0,70),c:['P','C','G','O'].includes(df.c)?df.c:'O',u:['g','un','cda'].includes(df.u)?df.u:'g',b:+df.b>0?+df.b:(df.u==='g'?100:1),pp:r2(+df.pp||0),pc:r2(+df.pc||0),pg:r2(+df.pg||0),creado:TODAY};
-    await Store.put('alimentos/'+id,v);x.f=id;x.n=v.n;nuevos++}}
-  if(nuevos)setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));
-  const dd=dayDoc(S.day);saveDay({items:[...(dd.items||[]),...dicItems.map(x=>({f:x.f,n:x.n,q:x.q,u:x.u,m:mm,pp:x.pp,pc:x.pc,pg:x.pg}))]});
-  $('#dicM').textContent=`Agregado a ${mm}.${nuevos?` ${nuevos} alimento${nuevos>1?'s':''} nuevo${nuevos>1?'s':''} en tu lista (★).`:''}`;dicItems=[];$('#dicT').value='';dicRender()}};
-$('#dicR').onchange=e=>{const c=e.target.closest('[data-dsave]');if(c)dicItems[+c.dataset.dsave].guardar=c.checked};
+ if(e.target.id==='dicCopy'){const ok=await copyTxt(claudePrompt());$('#dicM').textContent=ok?'Consulta copiada. Pégala en Claude y trae su respuesta.':'No pude copiar: mantén presionado el texto para copiarlo.';return}
+ if(e.target.id==='dicJGo'){const l=parseLoose($('#dicJ').value);if(!l){$('#dicM').textContent='No encontré un JSON válido en la respuesta. Copia la respuesta completa de Claude.';return}
+  const n=await saveOwnFoods(l);if(!n){$('#dicM').textContent='El JSON no trae alimentos válidos (faltan n, pp, pc o pg).';return}
+  dicInterpret();$('#dicM').textContent=`${n} alimento${n>1?'s':''} guardado${n>1?'s':''} en tu lista (★). `+$('#dicM').textContent;return}
+ if(e.target.id==='dicAdd'&&dicItems.length){const p=dicPend().length;if(p){$('#dicM').textContent=`Quedan ${p} sin resolver: elige un alimento, ingresa porciones o quítalos con ✕.`;return}
+  const mm=$('#aM').value,dd=dayDoc(S.day);
+  saveDay({items:[...(dd.items||[]),...dicItems.map(x=>x.f==='manual'?{f:'manual',n:x.txt?x.txt.slice(0,70):'Otro',m:mm,pp:x.pp||0,pc:x.pc||0,pg:x.pg||0}:{f:x.f,n:FB[x.f].n,q:x.q,u:x.u,m:mm,pp:x.pp,pc:x.pc,pg:x.pg})]});
+  $('#dicM').textContent=`Agregado a ${mm}.`;dicItems=[];$('#dicT').value='';dicRender()}};
+$('#dicR').onchange=e=>{const s=e.target.closest('[data-df]');if(s){const i=+s.dataset.df,x=dicItems[i],f=FB[s.value];x.f=s.value;x.warn='';
+  if(f){const q=x.u===f.u&&x.q?x.q:(f.u==='g'?f.b:1);Object.assign(x,{q,u:f.u},portions(f,q))}else{x.q=null;x.pp=x.pc=x.pg=0}dicRender()}};
+$('#dicR').oninput=e=>{const q=e.target.closest('[data-dq]');if(q){const i=+q.dataset.dq,x=dicItems[i],f=FB[x.f],v=num(String(q.value).replace(',','.'));if(f&&v!=null&&v>=0){x.q=v;x.warn='';Object.assign(x,portions(f,v));const p=$(`[data-dp="${i}"]`);if(p)p.textContent=ptxt(x);dicTotal()}return}
+ const m=e.target.closest('[data-dm]');if(m){const x=dicItems[+m.dataset.dm],v=num(String(m.value).replace(',','.'));x[m.dataset.k]=v!=null&&v>=0?r2(v):0;dicTotal()}};
+buildAlias();
 // micrófono: reconocimiento de voz del navegador si existe; si no, el micrófono del teclado
 (()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#dicMic');if(!SR){b.hidden=true;return}
  b.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang='es-CL';rec.interimResults=true;rec.continuous=false;const base=$('#dicT').value?$('#dicT').value.trim()+' ':'';
@@ -583,16 +664,15 @@ function renderProg(){const c=cfg(),ml=medList(),ws=weekStats(),sl=sesList();
  $('#wk').innerHTML=`<thead><tr><th>Semana</th><th>Ses.</th><th>Proteína</th><th>PC/día</th><th>Pasos</th><th>Sueño</th><th>Energía</th><th>Cintura</th>${c.pesa?'<th>Peso</th>':''}</tr></thead><tbody>${ws.slice().reverse().map(w=>`<tr><td>${esc(dshort(ms(w.w)))}</td><td>${w.ses}</td><td>${w.logged?`${w.prot}/${w.logged}`:'—'}</td><td>${fmt(w.pc)}</td><td>${w.pasos!=null?Math.round(w.pasos).toLocaleString('es-CL'):'—'}</td><td>${fmt(w.sueno)}</td><td>${fmt(w.ene)}</td><td>${fmt(w.cin)}</td>${c.pesa?`<td>${fmt(w.peso)}</td>`:''}</tr>`).join('')}</tbody>`;
  if(!$('#mF').value)$('#mF').value=TODAY;['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>{const lmk=lastMed(k);$('#m_'+k).placeholder=lmk?`última: ${fmt(lmk[k])}`:''});
  if(document.activeElement!==$('#cH'))$('#cH').value=c.altura;if(document.activeElement!==$('#cW'))$('#cW').value=c.pesoRef;$('#cP').checked=!!c.pesa;
- renderBk();aiShow();
+ renderBk();ownShow();
  $('#ver').textContent=`Versión ${VER} · ${Store.ok?'almacenamiento del teléfono activo':'almacenamiento limitado: exporta respaldos seguido'}`;
 }
 $('#mSave').onclick=()=>{const f=$('#mF').value||TODAY,o={fecha:f,...(S.med[f]||{})};let any=false;['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>{const v=num($('#m_'+k).value);if(v!=null){o[k]=v;any=true}});
  if(!any){$('#mMsg').textContent='Ingresa al menos una medida.';return}S.med[f]=o;queue('medidas/'+f,o);['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>$('#m_'+k).value='');$('#mMsg').textContent=`Medidas del ${dlabel(f)} guardadas.`;renderProg()};
-$('#aiSave').onclick=()=>{const k=$('#aiKey').value.trim(),c=aiCfg();lsSet('recomp-ai',{...c,...(k?{key:k}:{}),model:$('#aiModel').value});$('#aiKey').value='';aiShow();$('#aiMsg').textContent='Guardado en este teléfono.'};
-$('#aiDel').onclick=()=>{lsSet('recomp-ai',{model:aiCfg().model});aiShow();$('#aiMsg').textContent='Clave borrada.'};
-function aiShow(){const c=aiCfg();$('#aiState').textContent=c.key?`Clave guardada (…${c.key.slice(-4)}).`:'Sin clave: el dictado con IA no funciona.';$('#aiModel').value=c.model;
- const own=F.filter(f=>f.mio);$('#ownList').innerHTML=own.length?own.map(f=>`<div class="it"><div class="grow"><span>${esc(f.n)} ★</span><span class="mut">${fmt(f.b)} ${esc(UL[f.u]||f.u)} = ${esc(ptxt(f))}</span></div><button data-odel="${esc(f.id)}" aria-label="Borrar ${esc(f.n)}">✕</button></div>`).join(''):'<p class="mut">Aún no hay. Se guardan desde el dictado con IA.</p>'}
-$('#ownList').onclick=async e=>{const b=e.target.closest('[data-odel]');if(!b)return;const f=FB[b.dataset.odel];if(!f||!(await ask('¿Borrar este alimento de tu lista?',`<p>${esc(f.n)}. Los registros que ya hiciste con él no cambian.</p>`,'Borrar')))return;await Store.del('alimentos/'+f.id);setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));aiShow()};
+function ownShow(){const own=F.filter(f=>f.mio);$('#ownList').innerHTML=own.length?own.map(f=>`<div class="it"><div class="grow"><span>${esc(f.n)} ★</span><span class="mut">${fmt(f.b)} ${esc(UL[f.u]||f.u)} = ${esc(ptxt(f))}${f.a&&f.a.length?` · dicto: ${esc(f.a.join(', '))}`:''}</span></div><button data-odel="${esc(f.id)}" aria-label="Borrar ${esc(f.n)}">✕</button></div>`).join(''):'<p class="mut">Aún no hay. Créalos abajo o desde el dictado con Claude.</p>'}
+$('#oSave').onclick=async()=>{const v={n:$('#oN').value,a:$('#oA').value.split(',').map(x=>x.trim()).filter(Boolean),c:$('#oC').value,u:$('#oU').value,b:num(String($('#oB').value).replace(',','.')),pp:num(String($('#oP').value).replace(',','.'))||0,pc:num(String($('#oCc').value).replace(',','.'))||0,pg:num(String($('#oG').value).replace(',','.'))||0};
+ if(!v.n.trim()){$('#oMsg').textContent='Falta el nombre.';return}const n=await saveOwnFoods([v]);$('#oMsg').textContent=n?'Guardado en tu lista (★).':'Revisa los valores (porciones entre 0 y 20).';if(n){['oN','oA','oB','oP','oCc','oG'].forEach(k=>$('#'+k).value='');ownShow()}};
+$('#ownList').onclick=async e=>{const b=e.target.closest('[data-odel]');if(!b)return;const f=FB[b.dataset.odel];if(!f||!(await ask('¿Borrar este alimento de tu lista?',`<p>${esc(f.n)}. Los registros que ya hiciste con él no cambian.</p>`,'Borrar')))return;await Store.del('alimentos/'+f.id);setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));ownShow()};
 $('#cSave').onclick=()=>{S.cfg={...cfg(),altura:num($('#cH').value)||174.5,pesoRef:num($('#cW').value)||88,pesa:$('#cP').checked};queue('config/main',S.cfg);$('#cMsg').textContent='Ajustes guardados.';renderProg()};
 
 // ---------- respaldo: exportar / importar ----------
@@ -619,7 +699,7 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
   if(typeof o.aj!=='object'||Array.isArray(o.aj)){msg('No se importó nada. "aj" debe ser un objeto { "AAAA-MM-DD": { "pc": n, "pg": n } }.');return}
   for(const [f,v] of Object.entries(o.aj)){if(!D.test(f)||!v||typeof v!=='object'||!nm(v.pc)||!nm(v.pg)||(v.pc==null&&v.pg==null)){msg(`No se importó nada. Ajuste del día inválido en "${esc(f)}": usa { "pc": número, "pg": número }.`);return}ajE.push([f,v])}
   ajE.sort((a,b)=>a[0]<b[0]?-1:1)}
- let alE=[];if(o.alimentos!=null){if(!Array.isArray(o.alimentos)||!o.alimentos.every(v=>v&&typeof v==='object'&&typeof v.id==='string'&&v.id&&typeof v.n==='string'&&['pp','pc','pg'].every(k=>typeof v[k]==='number'))){msg('No se importó nada. "alimentos" debe ser una lista de { id, n, c, u, b, pp, pc, pg }.');return}alE=o.alimentos.filter(v=>!F0.some(f=>f.id===v.id))}
+ let alE=[];if(o.alimentos!=null){if(!Array.isArray(o.alimentos)||!o.alimentos.every(v=>v&&typeof v==='object'&&(v.id==null||typeof v.id==='string')&&typeof v.n==='string'&&['pp','pc','pg'].every(k=>typeof v[k]==='number'))){msg('No se importó nada. "alimentos" debe ser una lista de { id, n, c, u, b, pp, pc, pg }.');return}alE=o.alimentos.filter(v=>!F0.some(f=>f.id===v.id)).map(v=>v.id?v:{...v,id:newFoodId(v.n)})}
  const hasCoach=o.coach!=null;
  if(hasCoach&&!(typeof o.coach==='object'&&Array.isArray(o.coach.items)&&o.coach.items.every(i=>i&&typeof i==='object'))){msg('No se importó nada. "coach" inválido: debe traer "items" como lista de objetos.');return}
  const cols={dias:{},sesiones:{},medidas:{}},ST={dias:S.dias,sesiones:S.ses,medidas:S.med},sum={};

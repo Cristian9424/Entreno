@@ -155,13 +155,13 @@ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
   <div class="card">
     <h2>Agregar comida</h2>
     <div class="dic"><label class="f" style="margin-bottom:6px">Dicta o describe lo que comiste<textarea id="dicT" rows="2" placeholder="Ej.: 200 g de pollo con 300 de arroz y media palta; un yogur Quillayes de 150 g"></textarea></label>
-      <div class="row"><button id="dicMic" class="grow">🎤 Dictar</button><button id="dicGo" class="pri grow">Interpretar con IA</button></div>
-      <p class="mut" id="dicM" style="margin:6px 0 0">Necesita internet. También puedes usar el micrófono del teclado.</p><div id="dicR"></div></div>
+      <div class="row"><button id="dicMic" class="grow">🎤 Dictar</button><button id="dicGo" class="pri grow">Interpretar</button></div>
+      <p class="mut" id="dicM" style="margin:6px 0 0">Se interpreta en el teléfono, sin costo. Reconoce los alimentos de tu lista; los nuevos los creas con Claude.</p><div id="dicR"></div></div>
     <p class="mut" style="margin:12px 0 6px">O elige de la lista:</p>
     <div class="g2"><label class="f">Comida<select id="aM"></select></label><label class="f">Cantidad <span id="aU"></span><input type="number" id="aQ" inputmode="decimal" min="0"></label></div>
     <label class="f">Alimento<select id="aF"></select></label>
     <div id="manual" hidden><label class="f">Nombre<input id="mN" placeholder="Ej.: hamburguesa doble"></label><div class="g3"><label class="f">PP<input type="number" step="0.25" id="mP" inputmode="decimal"></label><label class="f">PC<input type="number" step="0.25" id="mC" inputmode="decimal"></label><label class="f">PG<input type="number" step="0.25" id="mG" inputmode="decimal"></label></div>
-      <p class="mut">¿Comida fuera sin pesar? Usa el dictado de arriba y la IA la estima.</p></div>
+      <p class="mut">¿Comida fuera sin pesar? Díctala arriba: si no la reconozco, te armo la consulta para Claude.</p></div>
     <div class="pv" id="aPv"></div>
     <button class="pri" id="aAdd" style="width:100%">Agregar</button>
     <div id="recW" style="margin-top:12px"><div class="mut" style="margin-bottom:6px">Repetir rápido (se agrega a la comida elegida)</div><div class="chips" id="rec"></div></div>
@@ -237,14 +237,13 @@ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
     <div class="g2"><label class="f">Estatura (cm)<input type="number" step="0.5" id="cH" inputmode="decimal"></label><label class="f">Peso de referencia (kg)<input type="number" step="0.5" id="cW" inputmode="decimal"></label></div>
     <label class="chk"><input type="checkbox" id="cP"> Ya tengo pesa (mostrar peso diario)</label>
     <button id="cSave" style="width:100%">Guardar ajustes</button><p class="mut" id="cMsg"></p>
-    <details style="margin-top:10px"><summary><b>Dictado con IA</b></summary>
-      <p class="mut">Usa la API de Claude con tu propia clave (console.anthropic.com). Se paga por uso, aparte de tu suscripción. La clave queda solo en este teléfono: no se exporta ni se sube a ningún lado.</p>
-      <p class="mut" id="aiState"></p>
-      <label class="f">Clave de la API<input type="password" id="aiKey" autocomplete="off" placeholder="sk-ant-…"></label>
-      <label class="f">Modelo<select id="aiModel"><option value="claude-haiku-5-5">Claude Haiku 5.5 (rápido y barato)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (más preciso)</option></select></label>
-      <div class="row"><button id="aiSave" class="grow">Guardar</button><button id="aiDel" class="grow">Borrar clave</button></div><p class="mut" id="aiMsg"></p>
-    </details>
-    <details><summary><b>Mis alimentos</b> (agregados por dictado)</summary><div id="ownList"></div></details>
+    <details style="margin-top:10px"><summary><b>Mis alimentos</b> (★)</summary><div id="ownList"></div>
+      <p class="mut" style="margin-top:10px"><b>Crear alimento</b> · porciones por la cantidad base</p>
+      <label class="f">Nombre<input id="oN" placeholder="Ej.: Sopaipilla"></label>
+      <label class="f">Cómo lo dices al dictar (separado por comas)<input id="oA" placeholder="sopaipilla, sopaipillas"></label>
+      <div class="g3"><label class="f">Tipo<select id="oC"><option value="P">Proteína</option><option value="C">Carbohidrato</option><option value="G">Grasa</option><option value="O" selected>Comida fuera</option></select></label><label class="f">Unidad<select id="oU"><option value="g">g</option><option value="un">unidad</option><option value="cda">cda</option></select></label><label class="f">Base<input type="text" inputmode="decimal" id="oB" placeholder="100"></label></div>
+      <div class="g3"><label class="f">PP<input type="text" inputmode="decimal" id="oP"></label><label class="f">PC<input type="text" inputmode="decimal" id="oCc"></label><label class="f">PG<input type="text" inputmode="decimal" id="oG"></label></div>
+      <button id="oSave" style="width:100%">Guardar alimento</button><p class="mut" id="oMsg"></p></details>
     <p class="mut" id="ver"></p><button id="updForce" style="width:100%">Forzar actualización (requiere internet)</button><p class="mut">Tus datos no se borran: solo se vuelve a descargar la app.</p></div>
 </section>
 </main>
