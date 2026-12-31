@@ -1,5 +1,5 @@
 {
-const VER='1.9.0';
+const VER='2.0.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -20,11 +20,15 @@ const lsGet=(k,d=null)=>{try{const v=localStorage.getItem(k);return v==null?d:JS
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 // id, nombre, cat, unidad, base, pp, pc, pg  (valores por "base" unidades)
-const F=[['pollo','Pechuga de pollo al horno','P','g',80,1,0,0],['molida7','Carne molida 7 %','P','g',95,1,0,.75],['molida10','Carne molida 10 %','P','g',100,1,0,1],['albondigas','Albóndigas de carne molida 7 % (cocidas, con poco aceite)','P','g',95,1,0,.95],['posta','Posta rosada','P','g',85,1,0,.25],['pollo_ganso','Pollo ganso (vacuno, cocido)','P','g',85,1,0,.4],['cerdo','Pulpa de cerdo al horno (cocida)','P','g',90,1,0,.5],['lomo','Lomo liso','P','g',95,1,0,1],['trucha','Trucha al horno','P','g',100,1,0,1],['salmon','Salmón','P','g',110,1,0,1.33],['atun','Atún en aceite (lata escurrida)','P','un',1,1,0,.75],['huevo','Huevo entero','P','un',1,.25,0,.5],['ysop','Yogur de proteína Soprole','P','un',1,.4,0,0],['quill_nat','Yogur griego Quillayes Proteína natural (pote 800 g)','P','g',100,.38,.11,.25],
+const F0=[['pollo','Pechuga de pollo al horno','P','g',80,1,0,0],['molida7','Carne molida 7 %','P','g',95,1,0,.75],['molida10','Carne molida 10 %','P','g',100,1,0,1],['albondigas','Albóndigas de carne molida 7 % (cocidas, con poco aceite)','P','g',95,1,0,.95],['posta','Posta rosada','P','g',85,1,0,.25],['pollo_ganso','Pollo ganso (vacuno, cocido)','P','g',85,1,0,.4],['cerdo','Pulpa de cerdo al horno (cocida)','P','g',90,1,0,.5],['lomo','Lomo liso','P','g',95,1,0,1],['trucha','Trucha al horno','P','g',100,1,0,1],['salmon','Salmón','P','g',110,1,0,1.33],['atun','Atún en aceite (lata escurrida)','P','un',1,1,0,.75],['huevo','Huevo entero','P','un',1,.25,0,.5],['ysop','Yogur de proteína Soprole','P','un',1,.4,0,0],['quill_nat','Yogur griego Quillayes Proteína natural (pote 800 g)','P','g',100,.38,.11,.25],
 ['arroz','Arroz cocido','C','g',110,0,1,0],['fideos','Fideos cocidos','C','g',105,0,1,0],['fideos_int','Fideos integrales cocidos','C','g',105,0,1,0],['molisana_int','Fideos Molisana integrales (cocidos)','C','g',100,0,.94,0],['cuscus','Cuscús cocido','C','g',130,0,1,0],['papa','Papa cocida','C','g',150,0,1,0],['camote','Camote cocido o asado','C','g',145,0,1,0],['papas_mayo','Papas mayo (papa con mayonesa)','C','g',100,.1,.4,.9],['galleta_jengibre','Galleta de jengibre casera (Navidad)','C','g',100,.2,2.3,1.2],['marraqueta','Marraqueta / pan','C','g',55,0,1,0],['ciabatta','Ciabatta','C','g',62,0,1,0],['hallulla','Hallulla','C','un',1,0,2,1],['molde','Pan de molde (rebanada)','C','un',1,0,.5,0],['avena','Avena (pesada cruda)','C','g',50,0,1,0],['platano','Plátano mediano','C','un',1,0,1,0],['pina','Piña','C','g',230,0,1,0],['frutillas','Frutillas','C','g',390,0,1,0],['durazno','Durazno','C','g',315,0,1,0],['arandanos','Arándanos','C','g',205,0,1,0],['cerezas','Cerezas (pesadas con cuesco)','C','g',205,0,1,0],['manzana','Manzana (con cáscara, sin corazón)','C','g',215,0,1,0],['mandarina','Mandarina (pelada)','C','g',225,0,1,0],['mandarina_un','Mandarina mediana (unidad)','C','un',1,0,.35,0],['choclo','Choclo entero','C','un',1,0,1,0],['zapallo','Zapallo (trozo)','C','un',1,0,.25,0],
 ['trutro_sp','Trutro de pollo sin piel (cocido, sin hueso)','P','g',95,1,0,1],['trutro_cp','Trutro de pollo con piel (cocido, sin hueso)','P','g',105,1,0,1.6],['carne_asada','Carne asada (corte medio: asiento, punta paleta)','P','g',90,1,0,1.1],['carne_asada_g','Carne asada grasa (lomo vetado, entraña, punta picana)','P','g',100,1,0,2],['chuleta_asada','Chuleta de cerdo asada (sin hueso)','P','g',95,1,0,1.3],['costillar_asado','Costillar de cerdo asado (sin hueso)','P','g',90,1,0,2.6],['chorizo','Chorizo parrillero asado (1 unidad)','P','un',1,.5,0,2.2],['pollo_asado','Pollo asado con piel (pollería)','P','g',90,1,0,.75],['pollo_asado_sp','Pollo asado sin piel','P','g',85,1,0,.3],['chaufa','Arroz chaufa','C','g',125,0,1,.6],['papas_fritas','Papas fritas','C','g',85,0,1,1.3],['ensalada','Ensalada o verduras (libre)','C','un',1,0,0,0],['ravioli','Ravioli de carne Trattoria (cocido)','C','g',100,.26,.99,.32],['pancarne','Pan de carne con huevo (cocido)','P','g',100,.75,.15,1.2],['burgazo_venice','Hamburguesa Venice Beach doble (Burgazo)','O','un',1,2.2,1.7,6],['pb_clasica','Hamburguesa Clásica Protein Beast (pan de papa)','O','un',1,2.86,1.9,1.5],['pb_camote','Papas camote Protein Beast (porción)','O','un',1,.11,1.32,1.35],['mela_positano','Positano La Mela: pan pita + mechada + queso mantecoso','O','un',1,1.65,2,2.05],['jugo_frutos_rojos','Jugo de pulpa de frutos rojos con azúcar (vaso ~350 ml)','O','un',1,0,1.5,0],['palta','Palta','G','g',65,0,0,1],['aceite','Aceite','G','cda',1,0,0,1],['nueces','Nueces o almendras','G','g',15,0,0,1],['piel','Piel de pollo (presa)','G','un',1,0,0,1]
 ].map(a=>({id:a[0],n:a[1],c:a[2],u:a[3],b:a[4],pp:a[5],pc:a[6],pg:a[7]}));
-const FB=Object.fromEntries(F.map(f=>[f.id,f]));
+let F=F0.slice(),FB=Object.fromEntries(F.map(f=>[f.id,f]));
+const CATS=[['P','Proteínas'],['C','Carbohidratos'],['G','Grasas'],['O','Comidas fuera']];
+function setCustom(list){const own=(list||[]).filter(v=>v&&v.id&&v.n).map(v=>({id:v.id,n:v.n,c:['P','C','G','O'].includes(v.c)?v.c:'O',u:v.u==='un'?'un':v.u==='cda'?'cda':'g',b:+v.b>0?+v.b:(v.u==='g'?100:1),pp:+v.pp||0,pc:+v.pc||0,pg:+v.pg||0,mio:true}));
+ F=[...F0,...own];FB=Object.fromEntries(F.map(f=>[f.id,f]));buildFoodSelect()}
+function buildFoodSelect(){const sel=$('#aF'),cur=sel.value;sel.innerHTML=CATS.map(([c,l])=>`<optgroup label="${l}">${F.filter(f=>f.c===c).map(f=>`<option value="${f.id}">${esc(f.n)}${f.mio?' ★':''}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Otro"><option value="manual">Otro (ingresar porciones)</option></optgroup>';if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur}
 const UL={g:'g',un:'un.',cda:'cda'};
 const PROG={1:{t:'Upper'},2:{t:'Lower'},3:{t:'Upper'},4:{t:'Lower'}};
 const BIG=[['Sentadilla','var(--pp)'],['Press de banca','var(--brand)'],['Peso muerto','var(--pg)']];
@@ -72,7 +76,7 @@ const lastMed=k=>{const l=medList().filter(m=>m[k]!=null);return l[l.length-1]};
 // ---------- HOY ----------
 const PCH=['pollo','trutro_sp','albondigas','molida7','posta','cerdo','lomo','trucha','salmon'],CCH=['arroz','fideos','fideos_int','molisana_int','papa','marraqueta','cuscus'];
 let pref={p:'pollo',c:'arroz',...(lsGet('recomp-pref',{})||{})};
-$('#aF').innerHTML=[['P','Proteínas'],['C','Carbohidratos'],['G','Grasas'],['O','Comidas fuera']].map(([c,l])=>`<optgroup label="${l}">${F.filter(f=>f.c===c).map(f=>`<option value="${f.id}">${esc(f.n)}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Otro"><option value="manual">Otro (ingresar porciones)</option></optgroup>';
+buildFoodSelect();
 ['ene','ham'].forEach(k=>{$('#'+k).innerHTML=[1,2,3,4,5].map(v=>`<button data-v="${v}" aria-pressed="false">${v}</button>`).join('')});
 
 function renderHoy(){
@@ -137,6 +141,57 @@ function preview(){const f=FB[$('#aF').value],q=num($('#aQ').value);$('#manual')
  if(!f){$('#aPv').textContent='';return}
  $('#aU').textContent=`(${UL[f.u]})`;$('#aQ').placeholder=f.u==='g'?`1 porción = ${f.b} g`:'1';
  $('#aPv').innerHTML=q?`= <b>${esc(ptxt(portions(f,q)))}</b>`:`<span class="mut">${f.u==='g'?`${f.b} g = ${esc(ptxt(portions(f,f.b)))}`:`1 ${UL[f.u]} = ${esc(ptxt(portions(f,1)))}`}</span>`}
+// ---------- dictado con IA (Claude API, clave solo en este teléfono) ----------
+const aiCfg=()=>({model:'claude-haiku-5-5',...(lsGet('recomp-ai',{})||{})});
+let dicItems=[],rec=null;
+function dicRender(){const w=$('#dicR');if(!dicItems.length){w.innerHTML='';return}const t=tot({items:dicItems});
+ w.innerHTML=dicItems.map((x,i)=>`<div class="it"><div class="grow"><span>${esc(x.n)}${x.q?` <span class="mut num" style="display:inline">${fmt(x.q,1)} ${esc(UL[x.u]||'')}</span>`:''}${x.nuevo?' <span class="tag">nuevo</span>':''}</span><span class="mut">${esc(ptxt(x))}${x.f&&FB[x.f]?' · de tu lista':''}</span>${x.nuevo?`<label class="chk" style="min-height:32px"><input type="checkbox" data-dsave="${i}"${x.guardar?' checked':''}> Guardar en mi lista</label>`:''}</div><button data-ddel="${i}" aria-label="Quitar">✕</button></div>`).join('')
+ +`<p class="mut" style="margin:8px 0">Total: ${esc(ptxt(t))}</p><button class="pri" id="dicAdd" style="width:100%">Agregar a ${esc($('#aM').value||'la comida')}</button>`}
+async function dicInterpret(){const txt=$('#dicT').value.trim(),m=$('#dicM');if(!txt){m.textContent='Dicta o escribe qué comiste.';return}
+ const c=aiCfg();if(!c.key){m.innerHTML='Falta la clave de la API de Claude: agrégala en <b>Progreso → Ajustes → Dictado con IA</b>.';return}
+ if(!navigator.onLine){m.textContent='Sin internet: el dictado con IA necesita conexión. El resto de la app sigue funcionando.';return}
+ $('#dicGo').disabled=true;m.textContent='Interpretando…';
+ const lista=F.map(f=>`${f.id} | ${f.n} | ${f.c} | ${f.b} ${f.u} = ${f.pp} PP, ${f.pc} PC, ${f.pg} PG`).join('\n');
+ const sys=`Eres el registro de comidas de una app de nutrición deportiva (Chile). Conviertes lo que el usuario describe en alimentos con cantidades y porciones.
+Porciones: 1 PP = 25 g de proteína, 1 PC = 30 g de carbohidratos, 1 PG = 10 g de grasa. Pesos en cocido salvo que el alimento diga lo contrario.
+Reglas: la proteína solo cuenta en la fuente principal (carnes, pescado, huevo, lácteos proteicos); NO sumes proteína de acompañamientos (arroz, fideos, pan, avena, legumbres usadas como acompañamiento, verduras). La grasa sí cuenta siempre (aceite, salsas, quesos, palta). Verduras y ensaladas sin aceite = 0. Bebidas zero, café o té sin azúcar = 0.
+Si un alimento está en la LISTA, usa su id en "f" y da solo la cantidad "q" en la unidad de la lista ("g", "un" o "cda"); la app calcula las porciones. Si no está, pon "f": null, "nuevo": true, estima la cantidad y las porciones con valores realistas (porción chilena típica si no dice cuánto) y entrega "def": su definición para guardarlo (n, c ∈ P|C|G|O, u, b = base, pp/pc/pg por esa base).
+Usa la herramienta registrar. Redondea porciones a 0,05.
+LISTA (id | nombre | categoría | base = porciones):
+${lista}`;
+ const tool={name:'registrar',description:'Registra los alimentos descritos.',input_schema:{type:'object',properties:{
+  items:{type:'array',items:{type:'object',properties:{f:{type:['string','null']},n:{type:'string'},q:{type:['number','null']},u:{type:'string',enum:['g','un','cda']},pp:{type:'number'},pc:{type:'number'},pg:{type:'number'},nuevo:{type:'boolean'},
+   def:{type:'object',properties:{n:{type:'string'},c:{type:'string',enum:['P','C','G','O']},u:{type:'string',enum:['g','un','cda']},b:{type:'number'},pp:{type:'number'},pc:{type:'number'},pg:{type:'number'}},required:['n','c','u','b','pp','pc','pg']}},required:['n','u','pp','pc','pg']}},
+  nota:{type:'string'}},required:['items']}};
+ try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:c.model,max_tokens:1500,system:sys,tools:[tool],tool_choice:{type:'tool',name:'registrar'},messages:[{role:'user',content:txt}]})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const e=j&&j.error&&j.error.message||r.status;m.textContent=r.status===401?'La clave no es válida. Revísala en Progreso → Ajustes.':r.status===429?'Demasiadas solicitudes seguidas. Intenta en un momento.':'La IA respondió con un error: '+e;return}
+  const tu=(j.content||[]).find(b=>b.type==='tool_use'),inp=tu&&tu.input||{},cl=v=>Math.max(0,Math.min(20,+v||0));
+  dicItems=(Array.isArray(inp.items)?inp.items:[]).slice(0,20).map(x=>{const f=x.f&&FB[x.f];
+   if(f){const q=num(x.q)??(f.u==='g'?f.b:1);return{f:f.id,n:f.n,q,u:f.u,...portions(f,q)}}
+   const d=x.def&&typeof x.def==='object'?x.def:null;
+   return{f:'ia',n:String(x.n||'Comida').slice(0,70),q:num(x.q),u:['g','un','cda'].includes(x.u)?x.u:'g',pp:r2(cl(x.pp)),pc:r2(cl(x.pc)),pg:r2(cl(x.pg)),nuevo:true,guardar:!!d,def:d}});
+  if(!dicItems.length){m.textContent='No pude identificar alimentos. Prueba con más detalle (qué y cuánto).';dicRender();return}
+  m.textContent=(inp.nota?String(inp.nota).slice(0,240)+' ':'')+'Revisa y agrega.';dicRender()}
+ catch(e){m.textContent='No se pudo conectar con la IA. Revisa tu conexión e intenta de nuevo.'}
+ finally{$('#dicGo').disabled=false}}
+$('#dicGo').onclick=dicInterpret;
+$('#dicR').onclick=async e=>{const d=e.target.closest('[data-ddel]');if(d){dicItems.splice(+d.dataset.ddel,1);dicRender();return}
+ if(e.target.id==='dicAdd'&&dicItems.length){const mm=$('#aM').value;let nuevos=0;
+  for(const x of dicItems){if(x.nuevo&&x.guardar&&x.def){const df=x.def,id='u_'+String(df.n||x.n).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30)+'_'+Date.now().toString(36).slice(-4);
+    const v={id,n:String(df.n||x.n).slice(0,70),c:['P','C','G','O'].includes(df.c)?df.c:'O',u:['g','un','cda'].includes(df.u)?df.u:'g',b:+df.b>0?+df.b:(df.u==='g'?100:1),pp:r2(+df.pp||0),pc:r2(+df.pc||0),pg:r2(+df.pg||0),creado:TODAY};
+    await Store.put('alimentos/'+id,v);x.f=id;x.n=v.n;nuevos++}}
+  if(nuevos)setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));
+  const dd=dayDoc(S.day);saveDay({items:[...(dd.items||[]),...dicItems.map(x=>({f:x.f,n:x.n,q:x.q,u:x.u,m:mm,pp:x.pp,pc:x.pc,pg:x.pg}))]});
+  $('#dicM').textContent=`Agregado a ${mm}.${nuevos?` ${nuevos} alimento${nuevos>1?'s':''} nuevo${nuevos>1?'s':''} en tu lista (★).`:''}`;dicItems=[];$('#dicT').value='';dicRender()}};
+$('#dicR').onchange=e=>{const c=e.target.closest('[data-dsave]');if(c)dicItems[+c.dataset.dsave].guardar=c.checked};
+// micrófono: reconocimiento de voz del navegador si existe; si no, el micrófono del teclado
+(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#dicMic');if(!SR){b.hidden=true;return}
+ b.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang='es-CL';rec.interimResults=true;rec.continuous=false;const base=$('#dicT').value?$('#dicT').value.trim()+' ':'';
+  rec.onresult=ev=>{let t='';for(const r of ev.results)t+=r[0].transcript;$('#dicT').value=base+t};
+  rec.onend=()=>{rec=null;b.textContent='🎤 Dictar';b.classList.remove('on')};rec.onerror=ev=>{$('#dicM').textContent=ev.error==='not-allowed'?'Permite el micrófono para dictar (o usa el micrófono del teclado).':'No se pudo escuchar. Usa el micrófono del teclado.'};
+  try{rec.start();b.textContent='■ Detener';b.classList.add('on');$('#dicM').textContent='Escuchando…'}catch(e){rec=null}}})();
 function addItem(it){const dd=dayDoc(S.day);saveDay({items:[...(dd.items||[]),it]})}
 $('#aF').onchange=()=>{$('#aQ').value='';preview()};$('#aQ').oninput=preview;
 $('#aAdd').onclick=()=>{const m=$('#aM').value,id=$('#aF').value;
@@ -528,15 +583,20 @@ function renderProg(){const c=cfg(),ml=medList(),ws=weekStats(),sl=sesList();
  $('#wk').innerHTML=`<thead><tr><th>Semana</th><th>Ses.</th><th>Proteína</th><th>PC/día</th><th>Pasos</th><th>Sueño</th><th>Energía</th><th>Cintura</th>${c.pesa?'<th>Peso</th>':''}</tr></thead><tbody>${ws.slice().reverse().map(w=>`<tr><td>${esc(dshort(ms(w.w)))}</td><td>${w.ses}</td><td>${w.logged?`${w.prot}/${w.logged}`:'—'}</td><td>${fmt(w.pc)}</td><td>${w.pasos!=null?Math.round(w.pasos).toLocaleString('es-CL'):'—'}</td><td>${fmt(w.sueno)}</td><td>${fmt(w.ene)}</td><td>${fmt(w.cin)}</td>${c.pesa?`<td>${fmt(w.peso)}</td>`:''}</tr>`).join('')}</tbody>`;
  if(!$('#mF').value)$('#mF').value=TODAY;['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>{const lmk=lastMed(k);$('#m_'+k).placeholder=lmk?`última: ${fmt(lmk[k])}`:''});
  if(document.activeElement!==$('#cH'))$('#cH').value=c.altura;if(document.activeElement!==$('#cW'))$('#cW').value=c.pesoRef;$('#cP').checked=!!c.pesa;
- renderBk();
+ renderBk();aiShow();
  $('#ver').textContent=`Versión ${VER} · ${Store.ok?'almacenamiento del teléfono activo':'almacenamiento limitado: exporta respaldos seguido'}`;
 }
 $('#mSave').onclick=()=>{const f=$('#mF').value||TODAY,o={fecha:f,...(S.med[f]||{})};let any=false;['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>{const v=num($('#m_'+k).value);if(v!=null){o[k]=v;any=true}});
  if(!any){$('#mMsg').textContent='Ingresa al menos una medida.';return}S.med[f]=o;queue('medidas/'+f,o);['peso','cintura','cuello','pecho','biceps','muslo'].forEach(k=>$('#m_'+k).value='');$('#mMsg').textContent=`Medidas del ${dlabel(f)} guardadas.`;renderProg()};
+$('#aiSave').onclick=()=>{const k=$('#aiKey').value.trim(),c=aiCfg();lsSet('recomp-ai',{...c,...(k?{key:k}:{}),model:$('#aiModel').value});$('#aiKey').value='';aiShow();$('#aiMsg').textContent='Guardado en este teléfono.'};
+$('#aiDel').onclick=()=>{lsSet('recomp-ai',{model:aiCfg().model});aiShow();$('#aiMsg').textContent='Clave borrada.'};
+function aiShow(){const c=aiCfg();$('#aiState').textContent=c.key?`Clave guardada (…${c.key.slice(-4)}).`:'Sin clave: el dictado con IA no funciona.';$('#aiModel').value=c.model;
+ const own=F.filter(f=>f.mio);$('#ownList').innerHTML=own.length?own.map(f=>`<div class="it"><div class="grow"><span>${esc(f.n)} ★</span><span class="mut">${fmt(f.b)} ${esc(UL[f.u]||f.u)} = ${esc(ptxt(f))}</span></div><button data-odel="${esc(f.id)}" aria-label="Borrar ${esc(f.n)}">✕</button></div>`).join(''):'<p class="mut">Aún no hay. Se guardan desde el dictado con IA.</p>'}
+$('#ownList').onclick=async e=>{const b=e.target.closest('[data-odel]');if(!b)return;const f=FB[b.dataset.odel];if(!f||!(await ask('¿Borrar este alimento de tu lista?',`<p>${esc(f.n)}. Los registros que ya hiciste con él no cambian.</p>`,'Borrar')))return;await Store.del('alimentos/'+f.id);setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));aiShow()};
 $('#cSave').onclick=()=>{S.cfg={...cfg(),altura:num($('#cH').value)||174.5,pesoRef:num($('#cW').value)||88,pesa:$('#cP').checked};queue('config/main',S.cfg);$('#cMsg').textContent='Ajustes guardados.';renderProg()};
 
 // ---------- respaldo: exportar / importar ----------
-function buildExport(){const all=Store.all(),o={app:'entreno',v:1,version:VER,exportado:new Date().toISOString(),dias:{},sesiones:{},medidas:{},config:all['config/main']||{},coach:all['coach/notas']||null,programa:JSON.parse(JSON.stringify(tpl())),borrador:ED};
+function buildExport(){const all=Store.all(),o={app:'entreno',v:1,version:VER,exportado:new Date().toISOString(),dias:{},sesiones:{},medidas:{},config:all['config/main']||{},coach:all['coach/notas']||null,programa:JSON.parse(JSON.stringify(tpl())),alimentos:Object.entries(all).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v),borrador:ED};
  Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')o.dias[id]=v;else if(c==='sesiones')o.sesiones[id]=v;else if(c==='medidas')o.medidas[id]=v});return o}
 async function exportData(){const name=`recomp-${iso(new Date())}.json`,txt=JSON.stringify(buildExport(),null,1),blob=new Blob([txt],{type:'application/json'});
  const done=how=>{lsSet('entreno-lastexp',Date.now());$('#bkMsg').textContent=how;renderProg()};
@@ -559,6 +619,7 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
   if(typeof o.aj!=='object'||Array.isArray(o.aj)){msg('No se importó nada. "aj" debe ser un objeto { "AAAA-MM-DD": { "pc": n, "pg": n } }.');return}
   for(const [f,v] of Object.entries(o.aj)){if(!D.test(f)||!v||typeof v!=='object'||!nm(v.pc)||!nm(v.pg)||(v.pc==null&&v.pg==null)){msg(`No se importó nada. Ajuste del día inválido en "${esc(f)}": usa { "pc": número, "pg": número }.`);return}ajE.push([f,v])}
   ajE.sort((a,b)=>a[0]<b[0]?-1:1)}
+ let alE=[];if(o.alimentos!=null){if(!Array.isArray(o.alimentos)||!o.alimentos.every(v=>v&&typeof v==='object'&&typeof v.id==='string'&&v.id&&typeof v.n==='string'&&['pp','pc','pg'].every(k=>typeof v[k]==='number'))){msg('No se importó nada. "alimentos" debe ser una lista de { id, n, c, u, b, pp, pc, pg }.');return}alE=o.alimentos.filter(v=>!F0.some(f=>f.id===v.id))}
  const hasCoach=o.coach!=null;
  if(hasCoach&&!(typeof o.coach==='object'&&Array.isArray(o.coach.items)&&o.coach.items.every(i=>i&&typeof i==='object'))){msg('No se importó nada. "coach" inválido: debe traer "items" como lista de objetos.');return}
  const cols={dias:{},sesiones:{},medidas:{}},ST={dias:S.dias,sesiones:S.ses,medidas:S.med},sum={};
@@ -567,7 +628,7 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  const hasCfg=o.config&&typeof o.config==='object'&&!Array.isArray(o.config)&&Object.keys(o.config).length;
  const progSame=hasProg&&JSON.stringify(o.programa)===JSON.stringify(tpl());
  const anyRec=Object.values(cols).some(x=>Object.keys(x).length);
- if(!anyRec&&!hasCfg&&!hasCoach&&!hasProg&&!ajE.length){msg('No se importó nada: el archivo no trae datos de Recomp.');return}
+ if(!anyRec&&!hasCfg&&!hasCoach&&!hasProg&&!ajE.length&&!alE.length){msg('No se importó nada: el archivo no trae datos de Recomp.');return}
  // avisos
  const warn=[];if(o.app!=='entreno')warn.push(o.app==null?'El archivo no indica de qué app es (falta "app": "entreno"). Revisa que sea de Recomp.':`El archivo dice ser de otra app ("${esc(String(o.app))}"), no de Recomp.`);
  const maxOf=obj=>Object.keys(obj).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop()||null;
@@ -583,6 +644,7 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  html+=`<p><b>Se reemplazará:</b> ${rep.length?esc(rep.join(', ')):'nada'}.</p>`;
  if(add.length)html+=`<p><b>Se agregará:</b> ${esc(add.join(', '))}.</p>`;
  const ajTx=ajE.map(([f,v])=>`${dlabel(f)} (${[v.pc!=null?sgn(v.pc)+' PC':'',v.pg!=null?sgn(v.pg)+' PG':''].filter(Boolean).join(', ')})`).join(' · ');
+ if(alE.length)html+=`<p><b>Alimentos propios:</b> ${esc(alE.map(v=>v.n).join(', '))} (se agregan o actualizan en tu lista).</p>`;
  if(ajE.length)html+=`<p><b>Ajuste del día</b> (reemplaza el ajuste de esas fechas, sin tocar comidas ni registros): ${esc(ajTx)}.</p>`;
  if(cfgTx)html+=`<p><b>Se actualizarán</b> ${cfgTx}.</p>`;
  const same=Object.values(sum).reduce((a,x)=>a+x.iguales,0)+(progSame?1:0);if(same)html+=`<p class="mut">${same} registro${same>1?'s':''} ya está${same>1?'n':''} igual en el teléfono y no cambia${same>1?'n':''}.</p>`;
@@ -597,10 +659,12 @@ async function importData(file){const msg=t=>{$('#bkMsg').textContent=t};let o;
  Object.entries(cols.sesiones).forEach(([id,v])=>{S.ses[id]=v;jobs.push(Store.put('sesiones/'+id,v))});
  Object.entries(cols.medidas).forEach(([id,v])=>{S.med[id]=v;jobs.push(Store.put('medidas/'+id,v))});
  if(hasCfg){S.cfg={...S.cfg,...o.config};jobs.push(Store.put('config/main',S.cfg))}
+ alE.forEach(v=>jobs.push(Store.put('alimentos/'+v.id,v)));
  ajE.forEach(([f,v])=>{const cur=dayDoc(f),a={pc:+(cur.aj&&cur.aj.pc)||0,pg:+(cur.aj&&cur.aj.pg)||0};if(v.pc!=null)a.pc=v.pc;if(v.pg!=null)a.pg=v.pg;S.dias[f]={...cur,fecha:f,aj:a};jobs.push(Store.put('dias/'+f,S.dias[f]))});
  if(hasCoach){S.coach=o.coach;jobs.push(Store.put('coach/notas',o.coach))}
  if(hasProg&&!progSame)jobs.push(setProg(o.programa,'importado desde archivo'));
  const ok=(await Promise.all(jobs)).every(Boolean);
+ if(alE.length)setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));
  msg(`${ok?'Importado':'Importado con advertencias'}. Reemplazado: ${rep.join(', ')||'nada'}${add.length?`. Agregado: ${add.join(', ')}`:''}${cfgTx?`. Actualizado: ${cfgTx}`:''}${ajE.length?`. Ajuste del día: ${ajTx}`:''}.${okBk?' Respaldo previo guardado.':' No se pudo guardar el respaldo interno: se descargó a tu teléfono.'}`);render()}
 function renderBk(){const bl=autoBk(),ph=progHist();
  $('#bkList').innerHTML=bl.length?bl.map(b=>`<div class="it"><div class="grow"><span>${esc(dlabel(b.f.slice(0,10)))} · ${esc(b.f.slice(11,16))}</span><span class="mut">${Object.keys(b.v.sesiones||{}).length} sesiones · ${Object.keys(b.v.dias||{}).length} días</span></div><button class="mini-b" data-bkdl="${esc(b.k)}">Descargar</button></div>`).join(''):'<p class="mut">Aún no hay. Se crea uno cada vez que importas un archivo.</p>';
@@ -617,7 +681,7 @@ $('#bkImp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importDa
 function show(){const t=(location.hash||'#hoy').slice(1);S.tab=['hoy','entreno','progreso'].includes(t)?t:'hoy';
  ['hoy','entreno','progreso'].forEach(k=>{$('#'+k).hidden=k!==S.tab;document.querySelector(`nav a[href="#${k}"]`).setAttribute('aria-current',k===S.tab?'page':'false')});render()}
 function render(){if(!loaded)return;$('#hsub').textContent=`Semana ${progWeek(TODAY)} del bloque. Próxima sesión: ${dayName(sugDay(TODAY))}`;if(S.tab==='hoy')renderHoy();else if(S.tab==='entreno'){if(!entFocus())renderEnt()}else renderProg()}
-function apply(all){S.dias={};S.ses={};S.med={};Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')S.dias[id]=v;else if(c==='sesiones')S.ses[id]=v;else if(c==='medidas')S.med[id]=v});
+function apply(all){setCustom(Object.entries(all).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));S.dias={};S.ses={};S.med={};Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')S.dias[id]=v;else if(c==='sesiones')S.ses[id]=v;else if(c==='medidas')S.med[id]=v});
  S.cfg=all['config/main']||{};S.coach=all['coach/notas']||null;const p=all['programa/main'];TPL=p&&Array.isArray(p.dias)?p:null;
  const b=all['borrador/actual'];if(!ED&&b&&b.activo&&b.d)ED=b.d}
 addEventListener('hashchange',show);
