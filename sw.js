@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el teléfono para que abra sin internet.
 // Cada vez que se publique un cambio, subir el número de versión.
-const V = 'entreno-2.1.0';
+const V = 'entreno-2.2.0';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const FONTS = 'entreno-fonts';
 
@@ -36,6 +36,7 @@ self.addEventListener('fetch', e => {
   }
 
   if (u.origin !== self.location.origin) return;
+  if (u.pathname.endsWith('/buzon.json')) return; // buzón de Claude: siempre desde internet
 
   // App: siempre desde el teléfono primero (no espera a la red, no se queda pegada con mala señal).
   e.respondWith((async () => {

@@ -1,5 +1,5 @@
 {
-const VER='2.1.0';
+const VER='2.2.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -247,8 +247,8 @@ async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true
 function cleanFood(v){if(!v||typeof v!=='object'||typeof v.n!=='string'||!v.n.trim())return null;const nums=['pp','pc','pg'].map(k=>+v[k]);if(nums.some(x=>!isFinite(x)||x<0||x>20))return null;
  const u=['g','un','cda'].includes(v.u)?v.u:'g';return{n:v.n.trim().slice(0,70),c:['P','C','G','O'].includes(v.c)?v.c:'O',u,b:+v.b>0?+v.b:(u==='g'?100:1),pp:r2(nums[0]),pc:r2(nums[1]),pg:r2(nums[2]),a:Array.isArray(v.a)?v.a.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.trim().slice(0,40)).slice(0,8):[]}}
 const newFoodId=n=>'u_'+normT(n).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30)+'_'+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,4);
-async function saveOwnFoods(list){let n=0;for(const v of list){const c=cleanFood(v);if(!c)continue;const ex=F.find(f=>f.mio&&normT(f.n)===normT(c.n)),id=ex?ex.id:(typeof v.id==='string'&&v.id.startsWith('u_')?v.id:newFoodId(c.n));
-  await Store.put('alimentos/'+id,{id,...c,creado:ex&&ex.creado||TODAY});n++}
+async function saveOwnFoods(list,map){let n=0;for(const v of list){const c=cleanFood(v);if(!c)continue;const ex=F.find(f=>f.mio&&(f.id===v.id||normT(f.n)===normT(c.n))),id=ex?ex.id:(typeof v.id==='string'&&v.id.startsWith('u_')?v.id:newFoodId(c.n));
+  if(map&&v.id)map[v.id]=id;await Store.put('alimentos/'+id,{id,...c,creado:ex&&ex.creado||TODAY});n++}
  if(n)setCustom(Object.entries(Store.all()).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));return n}
 function parseLoose(t){const s=String(t||''),a=s.indexOf('{'),b=s.lastIndexOf('}'),a2=s.indexOf('['),b2=s.lastIndexOf(']');
  try{if(a>=0&&b>a){const o=JSON.parse(s.slice(a,b+1));return Array.isArray(o.alimentos)?o.alimentos:[o]}}catch(e){}
@@ -764,10 +764,27 @@ function render(){if(!loaded)return;$('#hsub').textContent=`Semana ${progWeek(TO
 function apply(all){setCustom(Object.entries(all).filter(([k])=>k.startsWith('alimentos/')).map(([,v])=>v));S.dias={};S.ses={};S.med={};Object.entries(all).forEach(([k,v])=>{const[c,id]=k.split('/');if(c==='dias')S.dias[id]=v;else if(c==='sesiones')S.ses[id]=v;else if(c==='medidas')S.med[id]=v});
  S.cfg=all['config/main']||{};S.coach=all['coach/notas']||null;const p=all['programa/main'];TPL=p&&Array.isArray(p.dias)?p:null;
  const b=all['borrador/actual'];if(!ED&&b&&b.activo&&b.d)ED=b.d}
+
+// ---------- buzón: lo que Claude carga en buzon.json (GitHub) entra solo al abrir la app con internet ----------
+async function buzon(){if(!navigator.onLine||!loaded||buzon.on)return;buzon.on=true;
+ try{const r=await fetch('buzon.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const o=await r.json().catch(()=>null);if(!o||o.app!=='entreno'||!Array.isArray(o.entradas))return;
+  const meta=Store.all()['meta/buzon']||{ids:[]},done=new Set(meta.ids),res=[];
+  for(const e of o.entradas){if(!e||typeof e.id!=='string'||done.has(e.id))continue;const map={};let nf=0,ni=0;const dias=[];
+   if(Array.isArray(e.alimentos))nf=await saveOwnFoods(e.alimentos,map);
+   for(const[d,list]of Object.entries(e.dias&&typeof e.dias==='object'?e.dias:{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Array.isArray(list))continue;const add=[];
+    for(const x of list){if(!x||typeof x!=='object')continue;const m=typeof x.m==='string'&&x.m?x.m:'Almuerzo',fid=map[x.f]||x.f,f=FB[fid];
+     if(f){const q=+x.q>0?+x.q:(f.u==='g'?f.b:1);add.push({f:f.id,n:f.n,q,u:f.u,m,...portions(f,q),buz:e.id})}
+     else if(typeof x.n==='string'){const v=k=>Math.max(0,Math.min(20,+x[k]||0));add.push({f:'manual',n:x.n.slice(0,70),m,pp:r2(v('pp')),pc:r2(v('pc')),pg:r2(v('pg')),buz:e.id})}}
+    if(add.length){const dd=dayDoc(d);S.dias[d]={...dd,items:[...(dd.items||[]),...add],fecha:d};await Store.put('dias/'+d,S.dias[d]);ni+=add.length;dias.push(d)}}
+   done.add(e.id);res.push({nf,ni,dias,nota:typeof e.nota==='string'?e.nota.slice(0,120):''})}
+  if(!res.length)return;await Store.put('meta/buzon',{ids:[...done].slice(-300)});render();
+  const ni=res.reduce((a,x)=>a+x.ni,0),nf=res.reduce((a,x)=>a+x.nf,0),ds=[...new Set(res.flatMap(x=>x.dias))].map(dlabel);
+  toast(`Claude cargó ${ni?`${ni} alimento${ni>1?'s':''}${ds.length?' en '+ds.join(', '):''}`:''}${ni&&nf?' y ':''}${nf?`${nf} nuevo${nf>1?'s':''} en tu lista ★`:''}.`)}
+ catch(e){console.warn('buzon',e)}finally{buzon.on=false}}
 addEventListener('hashchange',show);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;
  if(iso(new Date())!==TODAY&&!entFocus()){location.reload();return}
- if(restIv)tickRest();if(S.tab==='entreno'){const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)}wakeSync()});
+ buzon();if(restIv)tickRest();if(S.tab==='entreno'){const c=$('#eClock');if(c&&ED&&ED.inicio)c.textContent=mmss((Date.now()-ED.inicio)/1000)}wakeSync()});
 addEventListener('online',()=>st('En el teléfono ✓'));addEventListener('offline',()=>st('Sin señal · todo se guarda igual'));
 async function migrate(){const m=Store.all()['meta/mig']||{};
  if(!m.bd){for(const [id,v] of Object.entries(S.ses)){if(migBD(v))await Store.put('sesiones/'+id,v)}await Store.put('meta/mig',{...m,bd:true});m.bd=true}
@@ -777,7 +794,8 @@ async function migrate(){const m=Store.all()['meta/mig']||{};
  if(TPL&&migProg(TPL))await Store.put('programa/main',TPL);
  if(ED&&Array.isArray(ED.ej)){let ch=false;ED.ej.forEach(e=>{if(e.n===LAT){e.n=latName(ED.dia);ch=true}});if(ch)saveDraft()}
  await Store.put('meta/mig',{...m,lat:true,sinX:true})}
-(async()=>{const all=await Store.init();apply(all);await migrate();loaded=true;{const w=lsGet('entreno-sw');if(w&&ED&&ED.ej[w.i]&&ED.ej[w.i].sets[w.j]){SWS=w;swIv=setInterval(swTick,250)}}st(navigator.onLine?'En el teléfono ✓':'Sin señal · todo se guarda igual');show();resumeRest()})();
+(async()=>{const all=await Store.init();apply(all);await migrate();loaded=true;{const w=lsGet('entreno-sw');if(w&&ED&&ED.ej[w.i]&&ED.ej[w.i].sets[w.j]){SWS=w;swIv=setInterval(swTick,250)}}st(navigator.onLine?'En el teléfono ✓':'Sin señal · todo se guarda igual');show();resumeRest();buzon()})();
+addEventListener('online',()=>buzon());
 
 // ---------- app instalable y actualizaciones ----------
 if('serviceWorker' in navigator){
