@@ -126,6 +126,43 @@
      }
     ]
    }
+  },
+  {
+   "id": "2027-01-01-a",
+   "nota": "Desayuno fuera (foto)",
+   "dias": {
+    "2027-01-01": [
+     {
+      "m": "Desayuno",
+      "n": "Pan de masa madre (1 rebanada grande ~90 g)",
+      "pp": 0,
+      "pc": 1.6,
+      "pg": 0
+     },
+     {
+      "m": "Desayuno",
+      "f": "huevo",
+      "q": 1
+     },
+     {
+      "m": "Desayuno",
+      "f": "palta",
+      "q": 40
+     },
+     {
+      "m": "Desayuno",
+      "n": "Aceite de ají / aliño del plato",
+      "pp": 0,
+      "pc": 0,
+      "pg": 0.5
+     },
+     {
+      "m": "Desayuno",
+      "f": "ensalada",
+      "q": 1
+     }
+    ]
+   }
   }
  ]
 }
