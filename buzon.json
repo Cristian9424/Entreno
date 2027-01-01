@@ -163,6 +163,57 @@
      }
     ]
    }
+  },
+  {
+   "id": "2027-01-01-b",
+   "nota": "Almuerzo 1 ene",
+   "alimentos": [
+    {
+     "id": "u_punta_ganso",
+     "n": "Punta de ganso al horno (vacuno magro, cocida)",
+     "c": "P",
+     "u": "g",
+     "b": 100,
+     "pp": 1.18,
+     "pc": 0,
+     "pg": 0.7,
+     "a": [
+      "punta de ganso",
+      "punta ganso"
+     ]
+    }
+   ],
+   "dias": {
+    "2027-01-01": [
+     {
+      "m": "Almuerzo",
+      "f": "u_punta_ganso",
+      "q": 175
+     },
+     {
+      "m": "Almuerzo",
+      "f": "molida7",
+      "q": 59
+     },
+     {
+      "m": "Almuerzo",
+      "n": "Chorizo cocido (19 g)",
+      "pp": 0.1,
+      "pc": 0,
+      "pg": 0.5
+     },
+     {
+      "m": "Almuerzo",
+      "f": "arroz",
+      "q": 300
+     },
+     {
+      "m": "Almuerzo",
+      "f": "ensalada",
+      "q": 1
+     }
+    ]
+   }
   }
  ]
 }
