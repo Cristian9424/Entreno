@@ -1,12 +1,131 @@
-{"app":"entreno","entradas":[
-{"id":"2026-12-31-a",
- "alimentos":[{"id":"u_muffin_platano_prot","n":"Muffin de plátano y proteína (casero, 1 de 6)","c":"O","u":"un","b":1,"pp":0.4,"pc":0.45,"pg":0.2,"a":["muffin","muffin de platano","muffin de proteina","cupcake","queque"]}],
- "dias":{"2026-12-31":[
-  {"m":"Desayuno","f":"huevo","q":3},
-  {"m":"Desayuno","f":"marraqueta","q":100},
-  {"m":"Almuerzo","f":"arroz","q":250},
-  {"m":"Almuerzo","f":"pollo","q":240},
-  {"m":"Almuerzo","f":"ensalada","q":1},
-  {"m":"Colación","f":"u_muffin_platano_prot","q":1}
- ]}}
-]}
+{
+ "app": "entreno",
+ "entradas": [
+  {
+   "id": "2026-12-31-a",
+   "alimentos": [
+    {
+     "id": "u_muffin_platano_prot",
+     "n": "Muffin de plátano y proteína (casero, 1 de 6)",
+     "c": "O",
+     "u": "un",
+     "b": 1,
+     "pp": 0.4,
+     "pc": 0.45,
+     "pg": 0.2,
+     "a": [
+      "muffin",
+      "muffin de platano",
+      "muffin de proteina",
+      "cupcake",
+      "queque"
+     ]
+    }
+   ],
+   "dias": {
+    "2026-12-31": [
+     {
+      "m": "Desayuno",
+      "f": "huevo",
+      "q": 3
+     },
+     {
+      "m": "Desayuno",
+      "f": "marraqueta",
+      "q": 100
+     },
+     {
+      "m": "Almuerzo",
+      "f": "arroz",
+      "q": 250
+     },
+     {
+      "m": "Almuerzo",
+      "f": "pollo",
+      "q": 240
+     },
+     {
+      "m": "Almuerzo",
+      "f": "ensalada",
+      "q": 1
+     },
+     {
+      "m": "Colación",
+      "f": "u_muffin_platano_prot",
+      "q": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "2026-12-31-b",
+   "nota": "Cena de Año Nuevo (estimada)",
+   "dias": {
+    "2026-12-31": [
+     {
+      "m": "Cena",
+      "f": "carne_asada",
+      "q": 270
+     },
+     {
+      "m": "Cena",
+      "f": "chorizo",
+      "q": 1.5
+     },
+     {
+      "m": "Cena",
+      "f": "papas_mayo",
+      "q": 250
+     },
+     {
+      "m": "Cena",
+      "f": "marraqueta",
+      "q": 50
+     },
+     {
+      "m": "Cena",
+      "n": "Alitas de pollo (2 pequeñas, caseras)",
+      "pp": 0.55,
+      "pc": 0,
+      "pg": 0.9
+     },
+     {
+      "m": "Cena",
+      "n": "Picoteo: papas fritas de bolsa (~40 g)",
+      "pp": 0,
+      "pc": 0.65,
+      "pg": 1.4
+     },
+     {
+      "m": "Cena",
+      "n": "Picoteo: queso (~40 g)",
+      "pp": 0.4,
+      "pc": 0,
+      "pg": 1.1
+     },
+     {
+      "m": "Cena",
+      "n": "Picoteo: aceitunas (~10)",
+      "pp": 0,
+      "pc": 0,
+      "pg": 0.4
+     },
+     {
+      "m": "Cena",
+      "n": "Picoteo: galletas (~30 g)",
+      "pp": 0,
+      "pc": 0.65,
+      "pg": 0.4
+     },
+     {
+      "m": "Cena",
+      "n": "Pisco sour x3,5 (azúcar + alcohol como PC)",
+      "pp": 0,
+      "pc": 5.25,
+      "pg": 0
+     }
+    ]
+   }
+  }
+ ]
+}
