@@ -97,6 +97,31 @@ header .sub{color:var(--mut);font-size:14px;margin-top:6px}
 #rest.go{background:var(--pg);color:#fff}
 .hist details{border-bottom:1px solid var(--line);padding:8px 0}.hist details:last-child{border-bottom:0}.hist li{margin:4px 0}.hist ul{padding-left:18px}
 
+
+/* barra superior de sesión y panel de serie (v2.3) */
+#rest{top:calc(8px + env(safe-area-inset-top));bottom:auto}#rest b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:22px}
+#rest::before{top:auto}
+#restC{font-size:14px;font-weight:600;opacity:.75;font-variant-numeric:tabular-nums;padding-right:4px;border-right:1px solid color-mix(in srgb,var(--bg) 30%,transparent);margin-right:4px}
+#rest.idle #restT{font-size:16px;font-weight:500;opacity:.7}#rest.idle button{display:none}
+#rest.idle #restC{font-size:22px;opacity:1;border:0}
+body.sb{padding-top:72px}
+#pad{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 12px 12px;box-shadow:0 14px 34px rgba(23,27,36,.22)}
+#pad[hidden],body.kb #pad{display:none}
+body.padon{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
+#pad .ph{display:flex;align-items:center;gap:6px}#pad .ph>button{min-height:44px;min-width:44px;padding:0;font-size:22px;background:var(--soft);border-color:transparent}
+#pad .pn{flex:1;display:flex;flex-direction:column;line-height:1.2;overflow:hidden}#pad .pn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pad .pn span{font-size:13px;color:var(--mut)}
+#pad .st{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#pad .stp{display:grid;grid-template-columns:48px 1fr 48px;grid-template-rows:auto 52px;gap:0 4px;align-items:center}
+#pad .sl2{grid-column:1/-1;font-size:12px;color:var(--mut);text-align:center}
+#pad .stp>button{min-height:52px;padding:0;font-size:26px;font-weight:500}
+#pad .stp .v{font-size:26px;font-weight:650;font-variation-settings:'wdth' 125;background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
+#pad .ghost{color:var(--mut);font-weight:500}
+#pad .rpe{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}#pad .rpe button{min-height:44px;padding:0;font-size:15px;font-weight:600}
+#pad .rpe button[aria-pressed=true]{background:var(--brand);color:var(--on);border-color:transparent}
+#pad .go{width:100%;margin-top:8px;min-height:52px;font-size:17px}
+.sg input.actrow,.sg button.actrow{box-shadow:0 0 0 2px var(--brand)}
+.sg input::placeholder{color:var(--mut);opacity:.55;font-weight:500}
+
 /* PROGRESO */
 .kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .kp div{background:var(--soft);border-radius:16px;padding:12px 14px}.kp b{display:block;font-size:clamp(26px,7vw,32px);line-height:1.1;font-weight:650;font-variation-settings:'wdth' 125;margin:2px 0}
@@ -197,7 +222,8 @@ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
   <div class="card hist"><h2>Historial</h2><div id="eHist"></div></div>
   <datalist id="exNames"></datalist>
 </section>
-<div id="rest" hidden><b id="restT">0:00</b><button id="rest30">+30 s</button><button id="restX">Listo</button></div>
+<div id="pad" hidden aria-label="Panel de la serie actual"></div>
+<div id="rest" hidden><span id="restC" class="num" hidden></span><b id="restT">0:00</b><button id="rest30">+30 s</button><button id="restX">Listo</button></div>
 
 <!-- ============ PROGRESO ============ -->
 <section id="progreso" hidden>
