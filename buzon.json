@@ -214,6 +214,38 @@
      }
     ]
    }
+  },
+  {
+   "id": "2027-01-01-c",
+   "nota": "Palomitas cine",
+   "alimentos": [
+    {
+     "id": "u_palomitas_cine",
+     "n": "Palomitas de cine dulces + saladas (por 10 g, ~1 puñado)",
+     "c": "O",
+     "u": "g",
+     "b": 10,
+     "pp": 0,
+     "pc": 0.32,
+     "pg": 0.13,
+     "a": [
+      "palomitas",
+      "cabritas",
+      "popcorn",
+      "palomitas de cine",
+      "cabritas de cine"
+     ]
+    }
+   ],
+   "dias": {
+    "2027-01-01": [
+     {
+      "m": "Colación",
+      "f": "u_palomitas_cine",
+      "q": 55
+     }
+    ]
+   }
   }
  ]
 }
